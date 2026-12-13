@@ -38,9 +38,9 @@ export type TrophyDef = {
     from: TrophySource;
 };
 
-// The Dark relics' head start: every raid starts at this level (Sim's constructor), only a
-// raid's, so the campaign's balance is untouched. About a level more by the first boss, and the
-// enhanced one's two, in place of the other's: the larger, never both
+// The Dark relics: the level each takes a run from level 1, as a bag item in a raid alone
+// (DARK_RELIC_ITEMS), so the campaign's balance is untouched. The enhanced one in place of the
+// other, never both
 export const DARK_RELIC_LEVEL = 5;
 export const ENHANCED_DARK_RELIC_LEVEL = 8;
 

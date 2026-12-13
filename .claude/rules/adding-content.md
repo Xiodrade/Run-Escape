@@ -485,16 +485,16 @@ works a puzzle two would undo between them.
 
 ## Pet
 
-A pet is a trophy that follows its finder (most are looks only). Add the trophy to `trophies.ts` with a drop
-(`from`), then an entry in `PETS` (`pets.ts`) with its id, the follower NPC and its idle and walk
-animations from `scripts/cache/find-npcs.ts`. A pet has two NPCs in the cache: use the one the
-script marks `follower`, not the other one. It's baked as it's wanted (and by `slim-cache.ts`) and
-offered once found, with nothing else to add. A looks-only pet never goes in the sim; a fighting
-one (`PetDef.power`, Butch's leap, the Wisp's call, Baron's gas, Lil'viathan's bubble, the Olmlet's crystals) is played by `Sim.stepPets`, and a new kind
-of power needs its case there and its line on the Pet row (`ui.pet.power_<kind>`): see Pets in
-`docs/DEVELOPMENT.md`. A passive in a raid alone is `PetDef.raid` (the Olmlet's forms), a new
-kind read where its effect is and said on the Pet row (`PET_RAID_TEXT`); another form of a pet,
-found with one trophy, is a pet with `look`.
+A pet is a trophy that follows its finder (most are looks only). Add the trophy to `trophies.ts`
+with a drop (`from`), then an entry in `PETS` (`pets.ts`) with its id, the follower NPC and its idle
+and walk animations from `scripts/cache/find-npcs.ts`. A pet has two NPCs in the cache: use the one
+the script marks `follower`, not the other one. It's baked as it's wanted (and by `slim-cache.ts`)
+and offered once found, with nothing else to add. A looks-only pet never goes in the sim; a fighting
+one (`PetDef.power`, Butch's leap, the Wisp's call, Baron's gas, Lil'viathan's bubble, the Olmlet's
+crystals) is played by `Sim.stepPets`, and a new kind of power needs its case there and its line on
+the Pet row (`ui.pet.power_<kind>`): see Pets in `docs/DEVELOPMENT.md`. A passive in a raid alone is
+`PetDef.raid` (the Olmlet's forms), a new kind read where its effect is and said on the Pet row
+(`PET_RAID_TEXT`); another form of a pet, found with one trophy, is a pet with `look`.
 
 A trophy (`trophies.ts`) shows in the Collection log under the map its `from` names (a pumpkin's
 under the Hallowed Night), with an entry of its own for a new map, and so do weapons whose

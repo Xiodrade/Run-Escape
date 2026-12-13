@@ -1041,13 +1041,17 @@ describe("the Tightrope", () => {
             sim.player.invulnerable = 0;
             sim.player.hp = sim.player.maxHp;
         };
-        expect(untilVolley(sim, stand(1021.5, 1030.5))).toEqual(["mistake", ranger.attack]);
+        expect(untilVolley(sim, stand(1021.5, 1030.5))).toEqual([ranger.attack, "mistake"]);
         expect(untilVolley(sim, stand(1021.5, 1028.5))).toEqual([]);
+        // A volley that does no harm is no mistake
+        sim.devGod = true;
+        expect(untilVolley(sim, stand(1021.5, 1030.5))).toEqual([]);
+        sim.devGod = false;
         // Out of reach: killing all four from the platform made the rope a walk
         const enemy = sim.enemies.find((e) => e.uid === room.guards[0].uid)!;
         expect(sim.damageEnemy(enemy, 1e9, 0, enemy.x, enemy.y)).toBe(0);
         expect(enemy.dead).toBe(false);
-        expect(untilVolley(sim, stand(1021.5, 1030.5))).toEqual(["mistake", ranger.attack]);
+        expect(untilVolley(sim, stand(1021.5, 1030.5))).toEqual([ranger.attack, "mistake"]);
     });
 
     it("is cleared with its keystones brought to the barrier one at a time, its guards gone unkilled", () => {
@@ -1762,6 +1766,29 @@ describe("the Dark relic", () => {
         expect(bag(start("beneath_cursed_sands", ["dark_relic"]))).toEqual([]);
     });
 
+    it("is one for a party, the best any of them found, in its finder's bag", () => {
+        const found = [[], ["dark_relic"], ["dark_relic", "enhanced_dark_relic"], ["dark_relic"]];
+        const sim = new Sim({
+            grid: makeGrid(field(), 1000, 1000),
+            characterId: "",
+            metaStats: emptyStats(),
+            party: found.map((trophies, i) => ({
+                name: `p${i}`,
+                characterId: "warrior",
+                metaStats: emptyStats(),
+                trophiesFound: new Set(trophies),
+            })),
+            mapId: "chambers_of_xeric",
+            seed: 3,
+            spawnX: 1030.5,
+            spawnY: 1030.5,
+        });
+        const bags = sim.heroes.map((hero) =>
+            hero.inventory.filter((slot) => slot).map((slot) => slot!.itemId),
+        );
+        expect(bags).toEqual([[], [], ["enhanced_dark_relic_item"], []]);
+    });
+
     it("is the enhanced one in place of it, not both", () => {
         expect(bag(start("chambers_of_xeric", ["dark_relic", "enhanced_dark_relic"]))).toEqual([
             "enhanced_dark_relic_item",
@@ -1806,6 +1833,16 @@ describe("the Dark relic", () => {
 });
 
 describe("the Olmlet's forms", () => {
+    it("are said in the Collection log with their own numbers", () => {
+        for (const pet of PETS.filter((p) => p.raid)) {
+            const how = TROPHIES.find((t) => t.id === (pet.look?.trophy ?? pet.id))!.how ?? "";
+            expect(how).toContain(`${+(pet.raid!.amount * 100).toFixed(1)}%`);
+            if (pet.raid!.every !== undefined) {
+                expect(how).toContain(`every ${pet.raid!.every} s`);
+            }
+        }
+    });
+
     // A sim with Tekton up, the hero with this pet's raid passive (Hero.raidPet), or none
     function withPet(pet: string | undefined): Sim {
         const sim = fight(TEKTON_MAP);

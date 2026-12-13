@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
+    COMBAT_TASKS,
     COMBAT_TASK_BY_ID,
     CombatReason,
     canTrackOn,
@@ -131,7 +132,45 @@ describe("which runs it follows", () => {
     });
 });
 
+describe("a rolled raid", () => {
+    test("leaves out the tasks of the rooms it skips, and Challenge Mode none", () => {
+        const sim = createSim("chambers_of_xeric");
+        const skipped = sim.map.raid!.rooms.filter((_, i) => sim.raidSkipped[i]);
+        const tasks = ids(track(sim).tasks);
+        const hard = ids(track(createSim("chambers_of_xeric", { hard: true })).tasks);
+        let checked = 0;
+        for (const room of skipped) {
+            const its = COMBAT_TASKS.filter(
+                (task) =>
+                    (task.goal.kind === "kill" && task.goal.bossIds.includes(room.boss ?? "")) ||
+                    (task.goal.kind === "cleanPuzzle" && task.goal.puzzle === room.puzzle?.kind),
+            ).map((task) => task.id);
+            for (const id of its) {
+                expect(tasks).not.toContain(id);
+                expect(hard).toContain(id);
+                checked++;
+            }
+        }
+        expect(checked).toBeGreaterThan(0);
+    });
+});
+
 describe("boss kills", () => {
+    test("Shayzien Specialist waits on Challenge Mode's third shaman, the first's id again", () => {
+        const sim = createSim("chambers_of_xeric", { hard: true });
+        const tracker = track(sim);
+        const third = sim["spawnBoss"](getEnemy("cox_lizardman_shaman"), "boss", 20)!;
+        tracker.observe(sim, [spawned("cox_lizardman_shaman")]);
+        tracker.observe(sim, [killed("cox_lizardman_shaman")]);
+        expect(ids(tracker.observe(sim, [killed("cox_lizardman_shaman_2")]))).not.toContain(
+            "shayzien_specialist",
+        );
+        third.dead = true;
+        expect(ids(tracker.observe(sim, [killed("cox_lizardman_shaman")]))).toContain(
+            "shayzien_specialist",
+        );
+    });
+
     test("the Vanguards: all three without a reset, and all three within ten seconds", () => {
         const vanguards = ["vanguard_ranged", "vanguard_magic", "vanguard_melee"];
         const sim = createSim("chambers_of_xeric");

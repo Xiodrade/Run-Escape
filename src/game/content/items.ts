@@ -981,8 +981,9 @@ export const TOMBS_SUPPLY_ITEMS: UtilityDef[] = TOMBS_SUPPLIES.map((supply) => (
     use: { kind: "supply", supplyId: supply.id },
 }));
 
-// The Chambers of Xeric's Dark relics (trophies.ts), in the bag at a raid's start for whoever's
-// found one, to use at any level: from level 1 they come to level 8 (12).
+// The Chambers of Xeric's Dark relics (trophies.ts), in the bag at a raid's start, the party's
+// best in its finder's, to use at any level while no boss is up: from level 1 they come to
+// DARK_RELIC_LEVEL (ENHANCED_DARK_RELIC_LEVEL).
 // Not in UTILITY: caskets never bring them.
 export const DARK_RELIC_ITEMS: UtilityDef[] = [
     {

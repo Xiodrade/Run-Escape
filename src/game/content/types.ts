@@ -4953,7 +4953,7 @@ export type RaidDef = {
     purplePoints?: number;
 };
 
-export type RaidRollKind = "combat" | "puzzle";
+type RaidRollKind = "combat" | "puzzle";
 
 // What a raid's supply chest sells between rooms, for raid points (like the Theatre of Blood's
 // supplies): hitpoints back, or a boost for a while

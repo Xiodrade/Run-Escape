@@ -1573,7 +1573,7 @@ export type CrabsRoom = {
     done: boolean;
     up: boolean;
 };
-export type CrabsOrb = {
+type CrabsOrb = {
     x: number;
     y: number;
     dx: number;
@@ -1585,14 +1585,14 @@ export type CrabsOrb = {
 // Where an orb goes from where it is (Sim.crabsPath): each tile with its colour there, the crab
 // it's to turn off first (by crystal, if any), and how it ends: a crystal lit or fizzled on (its
 // index), fizzled on a crab, or run out
-export type CrabsPath = {
+type CrabsPath = {
     tiles: { x: number; y: number; colour: CrabColour }[];
     crab?: number;
     end: "lit" | "fizzled" | "out";
     crystal?: number;
 };
 // A crab's colours, in the order it cycles through them
-export const CRAB_COLOURS: CrabColour[] = ["white", "red", "green", "blue"];
+const CRAB_COLOURS: CrabColour[] = ["white", "red", "green", "blue"];
 
 // The Tightrope while it's on (TightropePuzzleDef, Sim.stepTightrope): each guard's uid, when
 // the guards next fire, and who's
@@ -1636,7 +1636,7 @@ export type ThievingRoom = {
     done: boolean;
     up: boolean;
 };
-export type RaidPuzzleRoom = IceDemonRoom | CrabsRoom | TightropeRoom | ThievingRoom;
+type RaidPuzzleRoom = IceDemonRoom | CrabsRoom | TightropeRoom | ThievingRoom;
 
 export type CrondisRoom = {
     palmUid: number;
@@ -2975,15 +2975,16 @@ export class Sim {
             }
             this.updateFlowField();
         }
-        // The Dark relic in the bag of each hero who's found it, in a raid alone: its levels
-        // whenever they like (trophies.ts, items.ts)
+        // The Dark relic, in a raid alone: its levels whenever they like (trophies.ts, items.ts).
+        // The level's the party's, so one relic for it, the best found, in its finder's bag
         if (this.map.raid || this.map.tombs) {
-            for (const hero of this.heroes) {
-                const relic = darkRelicItem(hero.trophiesFound);
-                if (relic) {
-                    this.use(hero);
-                    this.stash(relic);
-                }
+            const relics = this.heroes.map((hero) => darkRelicItem(hero.trophiesFound));
+            const best = relics.includes("enhanced_dark_relic_item")
+                ? relics.indexOf("enhanced_dark_relic_item")
+                : relics.findIndex((relic) => relic !== undefined);
+            if (best >= 0) {
+                this.use(this.heroes[best]);
+                this.stash(relics[best]!);
             }
         }
         this.use(this.heroes[this.focus]);
@@ -14991,7 +14992,6 @@ export class Sim {
     }
 
     // The storm comes down: its cold over the room, every brazier out
-    // The storm's cold over the room, every brazier out
     private iceStorm(def: IceDemonPuzzleDef): ColdRule {
         const cold = createRunRule(
             def.cold,
@@ -15583,8 +15583,7 @@ export class Sim {
         this.forEachHeroInReach(() => {
             const { x, y } = this.player;
             if (x >= x0 && x < x1 && Math.abs(y - def.rope.y) < 1) {
-                this.emit({ type: "raidPuzzleMistake", puzzle: "tightrope" });
-                this.damagePlayer(
+                const hurt = this.damagePlayer(
                     enemy.damage,
                     enemy.def.id,
                     false,
@@ -15593,6 +15592,10 @@ export class Sim {
                     true,
                     guard.attack,
                 );
+                // A hit that did no harm (invulnerable, a bubble) spoils nothing
+                if (hurt > 0) {
+                    this.emit({ type: "raidPuzzleMistake", puzzle: "tightrope" });
+                }
             }
         });
     }
@@ -16051,11 +16054,13 @@ export class Sim {
             this.emit(
                 {
                     type: "notice",
-                    // A hall that's only waves had no boss to time
+                    // A hall that's only waves, or a puzzle with no boss, had no boss to time
                     message:
                         (this.raidRoomDef?.boss
                             ? `Room cleared! Boss down in ${minutes}:${seconds}: `
-                            : "Waves cleared! ") +
+                            : this.raidRoomDef?.puzzle
+                              ? "Puzzle solved! "
+                              : "Waves cleared! ") +
                         `+${points} raid points, +${coins.toLocaleString("en-GB")} coins.`,
                 },
                 true,

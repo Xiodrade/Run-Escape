@@ -93,19 +93,20 @@ them, so they stay where they are. Built as (`trophies.ts`, weights in brackets)
 | Twisted ancestral colour kit | Challenge Mode | The Twisted ancestral look in the Wardrobe                             |
 | Enhanced dark relic          | Challenge Mode | Up 7 levels instead (`ENHANCED_DARK_RELIC_LEVEL`)                      |
 
-The relics were a head start (a raid begun at level 8 or 12). They're a bag item now
-(`DARK_RELIC_ITEMS` in `items.ts`, a `levels` use), so a player can start at level 1 and bank
-coins to skip level ups first, then use it at any level for the same number of levels, but never while a boss is up
-(`Sim.canUseItem`): it's for the halls, not to save a fight. Each
-player in a party has their own. The bot uses it at once, as the head start was. They took a
-hero to level 8 and 12 at first (up 7 and 11); a playtester found that too much, so it's 5 and 8
-now (up 4 and 7). The numbers below are from the old levels.
+The relics are a bag item (`DARK_RELIC_ITEMS` in `items.ts`, a `levels` use), so a player can
+start at level 1 and bank coins to skip level ups first, then use it at any level for the same
+number of levels, but never while a boss is up (`Sim.canUseItem`): it's for the halls, not to
+save a fight. It's in the bag for the Theatre, the Tombs and the Chambers alone (`Sim`'s
+constructor, `map.raid || map.tombs`), so the campaign's balance is untouched. The run's level is
+the party's, so a party gets one, the best any of them has found, in its finder's bag. The bot
+uses it at once.
 
-The relics' head start is for the Theatre, the Tombs and the Chambers alone (`Sim`'s constructor,
-`map.raid || map.tombs`), so the campaign's balance is untouched; the run's level is the party's,
-so in co-op the best any of them has. Level 8 is about a level more by the first boss, level 12
-about two (the bot's wizard on the Theatre: Maiden at level 20 without, 20 with the relic, 22 with
-the enhanced one, 3 seeds each, noisy). Challenge Mode's are `hard` on their source: only its
+They began as a head start, a raid begun at level 8 or 12 (up 7 and 11); a playtester found that
+too much, so it's 5 and 8 now (up 4 and 7). The numbers below are from the old levels: level 8 was
+about a level more by the first boss, level 12 about two (the bot's wizard on the Theatre: Maiden
+at level 20 without, 20 with the relic, 22 with the enhanced one, 3 seeds each, noisy).
+
+Challenge Mode's are `hard` on their source: only its
 chest rolls them (`HARD_UNIQUE_CHANCE`, beside Normal's roll), and once every Normal purple's
 found, the points' roll is for them too (a playtester with 3,079 points and only the Enhanced dark
 relic left was shown 25%, his points doing nothing). The chance the chest shows is of
@@ -370,12 +371,12 @@ already against doesn't. Dancing with Statues is a `kill` of either without a Ro
 slash, slam, charge and death seqs (7527, 7516, 7528, 7533) are picked by reach and height, not
 seen.
 
-**Custom: they crumble and reform.** At half its hitpoints (held there) a guardian can't be hurt
-for 10 seconds: it opens with Reform, four Rubble (the fallen rock's NPC, 4502, smaller: loc
-29740 drew dark, all but unseen on the cave's floor) out 7 tiles (closer in where the cave's
-walls leave no floor that far) that roll straight back to it (Phosani's sleepwalkers' `walkTo`), each that gets there
-healing it 4% and adding 3 to the blast as the last is gone, with Rockfall still coming meanwhile.
-Room hitpoints 18,000 to 24,000.
+**Custom: they crumble and reform.** At half its hitpoints (held there) a guardian can't be hurt for
+10 seconds: it opens with Reform, four Rubble (the fallen rock's NPC, 4502, smaller: loc 29740 drew
+dark, all but unseen on the cave's floor) out 7 tiles (closer in where the cave's walls leave no
+floor that far) that roll straight back to it (Phosani's sleepwalkers' `walkTo`), each that gets
+there healing it 4% and adding 3 to the blast as the last is gone, with Rockfall still coming
+meanwhile. Room hitpoints 18,000 to 24,000.
 
 ### The Great Olm (the end)
 
@@ -411,11 +412,11 @@ Ours:
   crack away row by row, as the Wardens' does, so the fight closes in on the head.
 - **CM**: a fourth phase with all three powers at once, and Olm's hits harder. Built as
   `OlmDef.hardHandPhases` (4): a power each over the first three, never one he's had, then all
-  three; the hits come from `MapDef.hard`. With his fire, Twin flame walls too (`hard`): two
-  closing rings one after the other, quicker in (3.4 tiles a second, after the playtests asked for
-  faster fire), each held only 0.6 seconds so it's in before the next, 2.6 seconds apart: rings
-  that hold come one at a time (`BulletPatternDef.hold`, checked for every boss in `raid.test.ts`). His specials come every 6 seconds rather
-  than 9 (`OlmDef.hardSpecialEvery`).
+  three; the hits come from `MapDef.hard`. With his fire, Twin flame walls too (`hard`): two closing
+  rings one after the other, quicker in (3.4 tiles a second, after the playtests asked for faster
+  fire), each held only 0.6 seconds so it's in before the next, 2.6 seconds apart: rings that hold
+  come one at a time (`BulletPatternDef.hold`, checked for every boss in `raid.test.ts`). His
+  specials come every 6 seconds rather than 9 (`OlmDef.hardSpecialEvery`).
 - **What's seen** (after the first playtest, where three attacks hit unseen): his shards, magic
   orbs and lightning fly as his own spot animations (1340, 1339, 1356), and every crystal that
   falls drops into its shadow as it comes (`BossAttackDef.falls` with a `spotAnim`: his shard,
@@ -499,26 +500,25 @@ crossbow rows, `ArenaFeatures.bolts`). Time the crossing. Pick up the keystone a
 carry it back.
 
 Built as: a puzzle room with no boss, `RaidRoomDef.puzzle` (a `TightropePuzzleDef`), cleared once
-the keystone's at the barrier (`Sim.stepTightrope`). The rope (the template's row y 5367, x 3282
-to 3290) is cut solid, so the recipe opens it (`openRope`: its pieces swapped for walkable copies,
-the chasm's floor under them unblocked): the only way across, with no falling. The keystone (29751)
-is left out of the cut and drawn by the puzzle, on its pedestal or over its carrier's head; the
+the keystone's at the barrier (`Sim.stepTightrope`). The rope (the template's row y 5367, x 3282 to 3290) is cut solid, so the recipe opens it (`openRope`: its pieces swapped for walkable copies, the
+chasm's floor under them unblocked): the only way across, with no falling. The keystone (29751) is
+left out of the cut and drawn by the puzzle, on its pedestal or over its carrier's head; the
 Shimmering barrier (29749) stands across the way in till it's brought. Two deathly rangers and two
-mages (raid copies of 7559 and 7560, never moving, and out of reach: `unhittable`) stand on the chasm's two
-islands, either side of the rope, and fire together every 3.2 seconds (2.8 on Challenge Mode), each
-down the three rope tiles nearest it (rune arrows, Fire Blast's burst), the tiles glowing for the
-1.5 seconds before. They could be killed at first, and the first playtest's area weapons killed
-all four at once and walked the rope (a respawn after 8 seconds didn't help: over and back takes
-about 6), so they can't be hit and the timing is the puzzle, as OSRS's own isn't (its guards die,
-and OSRS's No Time for Death is to kill none). A carrier who goes down drops the keystone back on its
-pedestal. The barrier takes two keystones (three on Challenge Mode: `trips`, `hardTrips`), one a
-crossing there and back, another on the pedestal as each is brought (`TightropeRoom.brought`),
-after a playtest crossed once and back untouched. The last keystone at the barrier takes the
-guards with it. No Time for Death is no volley
-taken (each one that hits is a `raidPuzzleMistake`, the `cleanPuzzle` goal). The
-bot waits by the rope till there's time to get past the guards' stretch before the next volley, and
-on the rope steers along it, nudged back to its middle (a tile-by-tile walk, its steps a moment
-late, swung either side of the rope's end and never got on).
+mages (raid copies of 7559 and 7560, never moving, and out of reach: `unhittable`) stand on the
+chasm's two islands, either side of the rope, and fire together every 3.2 seconds (2.8 on Challenge
+Mode), each down the three rope tiles nearest it (rune arrows, Fire Blast's burst), the tiles
+glowing for the 1.5 seconds before. They could be killed at first, and the first playtest's area
+weapons killed all four at once and walked the rope (a respawn after 8 seconds didn't help: over and
+back takes about 6), so they can't be hit and the timing is the puzzle, as OSRS's own isn't (its
+guards die, and OSRS's No Time for Death is to kill none). A carrier who goes down drops the
+keystone back on its pedestal. The barrier takes two keystones (three on Challenge Mode: `trips`,
+`hardTrips`), one a crossing there and back, another on the pedestal as each is brought
+(`TightropeRoom.brought`), after a playtest crossed once and back untouched. The last keystone at
+the barrier takes the guards with it. No Time for Death is no volley taken (each one that hits is a
+`raidPuzzleMistake`, the `cleanPuzzle` goal). The bot waits by the rope till there's time to get
+past the guards' stretch before the next volley, and on the rope steers along it, nudged back to its
+middle (a tile-by-tile walk, its steps a moment late, swung either side of the rope's end and never
+got on).
 
 ### Thieving
 
@@ -548,11 +548,12 @@ doesn't drip, and feeds at 10 or at what's still wanted.
 - Every room, in order.
 - Each boss's `hard: true` attacks (sections 5 and 6).
 - Each boss's OSRS weakness, as `EnemyDef.hardProtects` (`CM_RESISTS` in `chambers.ts`): another
-  style does 30%. Tekton magic, the Ice demon melee and ranged, Vasa melee, the mystics ranged,
-  the big Muttadile magic, the Olm's head melee. The Guardians already go by reach, Vespula and her
+  style does 30%. Tekton magic, the Ice demon melee and ranged, Vasa melee, the mystics ranged, the
+  big Muttadile magic, the Olm's head melee. The Guardians already go by reach, Vespula and her
   portal by style on both modes. The Vanguards resisted two styles each at first, but their balance
-  healed them whenever one style held two back, and the bot's ranger timed out there twice in three. Added after a top player cleared it in 21 minutes as a pure ranger
-  and said it never asked for the right gear, as the Theatre's expert and the Tombs do.
+  healed them whenever one style held two back, and the bot's ranger timed out there twice in three.
+  Added after a top player cleared it in 21 minutes as a pure ranger and said it never asked for the
+  right gear, as the Theatre's expert and the Tombs do.
 - The chest's extra roll for its own uniques, and more coins (`HARD_RAID_COINS`). OSRS's target
   time is Dust Seeker's alone; the chest doesn't go by it.
 - Its own Combat Achievements.
@@ -701,21 +702,22 @@ so it's in line. Vasa Minirio's siphon is not: with it along the wizard won 10 r
 ranger all 12 (6 each without), as 1% of what a raid's bosses take is about 1900 hitpoints back over
 a raid, 780 of them at the Olm, against a hero's 50 to 60. So it's halved, to 0.5%.
 
-**Challenge Mode** (2026-12-11, `HARD=1 META=max ARMOURY=max DODGE=1`, seeds 1-4 a style, every
-room in order). At the bosses' 1.5 hitpoints and 1.3 damage for everything, 7 raids in 12 died in
-the first scavenger hall, at levels 1 to 8, and none won; Tekton's first lava (eight lines, two
-sets) left no ground by the anvil to stand on and took the warriors' 50 hitpoints in 30 seconds.
-So the crowds take `hard.crowd` (1.15) and the bosses keep theirs, and the lava went to four lines
-with the diagonals safe (since a ring round the anvil, for how it reads). Then: the ranger won 1 raid in 4, the others died across the raid (2 wizards
-in the first hall, 2 warriors at the shamans, the floor 3 hall, the Guardians, the Olm twice, once
-at his head alone after 6 minutes of him). No room stops a style, so by Steven's rule it's left
-there for playtests: Challenge Mode is meant to be the hard one.
+**Challenge Mode** (2026-12-11, `HARD=1 META=max ARMOURY=max DODGE=1`, seeds 1-4 a style, every room
+in order). At the bosses' 1.5 hitpoints and 1.3 damage for everything, 7 raids in 12 died in the
+first scavenger hall, at levels 1 to 8, and none won; Tekton's first lava (eight lines, two sets)
+left no ground by the anvil to stand on and took the warriors' 50 hitpoints in 30 seconds. So the
+crowds take `hard.crowd` (1.15) and the bosses keep theirs, and the lava went to four lines with the
+diagonals safe (since a ring round the anvil, for how it reads). Then: the ranger won 1 raid in 4,
+the others died across the raid (2 wizards in the first hall, 2 warriors at the shamans, the floor 3
+hall, the Guardians, the Olm twice, once at his head alone after 6 minutes of him). No room stops a
+style, so by Steven's rule it's left there for playtests: Challenge Mode is meant to be the hard
+one.
 
-A third round (the lava as a ring) came to the same: 1 win in 12, four raids to the Olm. Wizard seeds 3
-and 4 still died in the first hall at 2:20, level 7, every round, where on Normal they clear it at
-levels 14 to 19 at full health: slower kills give less experience and a bigger crowd, and a wizard's
-start can't take it. So `crowd` is 1, Normal's: with it both clear the hall at level 17 and die at
-the shamans and the mystics, where Challenge Mode is meant to be hard.
+A third round (the lava as a ring) came to the same: 1 win in 12, four raids to the Olm. Wizard
+seeds 3 and 4 still died in the first hall at 2:20, level 7, every round, where on Normal they clear
+it at levels 14 to 19 at full health: slower kills give less experience and a bigger crowd, and a
+wizard's start can't take it. So `crowd` is 1, Normal's: with it both clear the hall at level 17 and
+die at the shamans and the mystics, where Challenge Mode is meant to be hard.
 
 **After the first playtest** (2026-12-12). A player with everything bought won Normal first try
 and found Challenge Mode easy too, with bosses dying seconds apart (three shamans in 8 seconds,
@@ -731,12 +733,13 @@ Then the shamans: "very fast to kill, just lots of movement", so each has 12000 
 1-4, warrior, wizard and ranger: on Normal none died there (35 to 114 seconds) and 3 raids in 12
 won; on Challenge Mode they ended 4 in 12, as before the change (24 in 76).
 
-The puzzles next: the Tightrope was crossed first try, so its volleys come every 3.2 seconds (2.8
-on Challenge Mode), from 4.5 and 3.6, against a 2-second crossing; the bot now waits at the
-guards' stretch's edge rather than back at the rope's end, or it can't fit one in. Thieving on
-Challenge Mode wants 45 grubs from 5 poisoned chests (`ThievingPuzzleDef.hard`), Normal's 30 from 3. Seeds 1-4, warrior, wizard and ranger: every Tightrope crossed in 16 to 24 seconds on either
-mode, untouched; Thieving took about 50 seconds on Normal and 80 to 94 on Challenge Mode, with no
-raid lost in either room.
+The puzzles next: the Tightrope was crossed first try, so its volleys come every 3.2 seconds (2.8 on
+Challenge Mode), from 4.5 and 3.6, against a 2-second crossing; the bot now waits at the guards'
+stretch's edge rather than back at the rope's end, or it can't fit one in. Thieving on Challenge
+Mode wants 45 grubs from 5 poisoned chests (`ThievingPuzzleDef.hard`), Normal's 30 from 3. Seeds
+1-4, warrior, wizard and ranger: every Tightrope crossed in 16 to 24 seconds on either mode,
+untouched; Thieving took about 50 seconds on Normal and 80 to 94 on Challenge Mode, with no raid
+lost in either room.
 
 The floor 3 round: the Guardians to 18000 each, the Muttadiles to 18000 and 36000 (the big one
 "doesn't do anything at all"), the meat tree to 600 and Vasa's crystals to 450 (from 300 each,
