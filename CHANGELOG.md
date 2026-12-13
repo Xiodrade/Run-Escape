@@ -7,43 +7,28 @@ the version in the corner).
 
 ### Added
 
-- The Chambers of Xeric, by Okaeri: a raid on the Raids tab, floor after floor of rooms picked at
-  random for each raid (Scavengers' halls, bosses and puzzles), then the Great Olm. Its chest
-  never gives a find you have: the Dark relic (in your bag every raid, to go up 4 levels whenever
-  no boss is up), Xeric's capes for
-  the Wardrobe, an Onyx, and rarest the Olmlet, a pet that brings the Olm's crystals down on a crowd and makes the
-  raids' bosses take 5% more from you. The Wardrobe sells Xeric's capes only once you've found
-  them, and no longer sells the Twisted ancestral pieces; any you bought stay yours.
+- The Chambers of Xeric, by Okaeri: a raid on the Raids tab, three floors of rooms picked at
+  random for each raid (Scavengers' halls, bosses and puzzles), then the Great Olm. Each boss has
+  a twist past its OSRS fight, such as Tekton's repair at his anvil and the Guardians rebuilding
+  from their rubble, and the puzzles are the Jewelled crabs, the Ice demon, the Tightrope and
+  Thieving.
+- The Chambers of Xeric's chest never gives a find you have: the Dark relic (in your bag every
+  raid, to go up 4 levels whenever no boss is up), Xeric's capes for the Wardrobe, an Onyx, and
+  rarest the Olmlet, a pet that brings the Olm's crystals down on a crowd and makes the raids'
+  bosses take 5% more from you.
 - The Chambers of Xeric's Challenge Mode, once you've beaten it: every room, tougher, with a fourth
-  phase for the Great Olm and lava at Tekton's anvil, and bosses that shrug off a style or two
-  each, so one style alone won't get far. Its chest has the Metamorphic dust (the
-  Olmlet's other forms, each with a raid passive of its own), the Twisted ancestral look and the
-  Enhanced dark relic (7 levels).
+  phase for the Great Olm and bosses that shrug off a style or two each, so one style alone won't
+  get far. Its chest has the Metamorphic dust (the Olmlet's other forms, each with a raid passive
+  of its own), the Twisted ancestral look and the Enhanced dark relic (7 levels).
 - A raid's chest shows your chance of a unique on Challenge Mode too, and says so when there's
   nothing left in it you haven't found.
-- The Chambers of Xeric's deathly rangers and mages shoot at you from across the second and
-  third floors' halls, and the Ice demon's snowballs and ice bursts show plainly where they'll land.
-- The Chambers of Xeric's bosses hit about twice as hard with the blows you can step out of from
-  beside them (Tekton's hammer, the Vanguards, the Guardians, the shamans' claws and leaps, the
-  mystics' punches, the Muttadile's snap). Challenge Mode's hits are a little softer on top of them.
-- The Great Olm's healing pools stay on the floor for you to stand on: they used to vanish as
-  they landed. Each one left heals him a little.
+
+### Changed
+
 - Once you've found every purple a raid's chest has, your raid points on hard mode and Challenge
   Mode go towards its own uniques instead, on top of their usual roll.
-- Tekton goes back to his anvil at two thirds and a third of his health, however fast you're
-  hitting him. Hit him hard while he's there to break off his repair and stun him, or he comes
-  back healed and enraged.
-- The Ice demon freezes over twice in his fight, and the storm's back till you light the braziers
-  again.
-- The big Muttadile guards her eggs twice: stand on them to crush them before they hatch and heal
-  her. The small one always runs to eat while her tree stands.
-- Each Skeletal mystic fades and curses you at half health: stand in the glow as each curse lands.
-- Lizardman shamans go into a frenzy of leaps at half health.
-- Each Guardian crumbles at half health, and its rubble rolls back to rebuild it: smash it first.
-- Vespula's portal surges twice, pouring out soldiers that heal it and her.
-- Vasa Nistirio always goes to a crystal at two thirds and a third of his health.
-- The Chambers' bosses have more health, so their fights last minutes, not seconds. Its speed tasks
-  give you 20 minutes on Normal and 35 on Challenge Mode to match.
+- The Wardrobe sells Xeric's capes only once you've found them, and no longer sells the Twisted
+  ancestral pieces; any you bought stay yours.
 
 ## 0.41.0 - 2026-12-10
 
