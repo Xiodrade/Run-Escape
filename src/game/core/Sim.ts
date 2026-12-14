@@ -1637,6 +1637,35 @@ export type ThievingRoom = {
     up: boolean;
 };
 type RaidPuzzleRoom = IceDemonRoom | CrabsRoom | TightropeRoom | ThievingRoom;
+// Sim.bossHint: what a Chambers boss's mechanic wants of the hero now (its line under the bar,
+// ui.raid.boss_hint.<kind>), with what to hit (uids) or stand on (spots) under the hint arrow
+export type BossHint = {
+    kind:
+        | "olm_sink"
+        | "olm_portal"
+        | "olm_pools"
+        | "olm_clench"
+        | "olm_claws"
+        | "olm_head"
+        | "mutt_eggs"
+        | "mutt_tree"
+        | "mutt_small"
+        | "vasa_crystal"
+        | "vasa_going"
+        | "vespula_soldiers"
+        | "vespula_portal"
+        | "vespula_flying"
+        | "guardian_rubble"
+        | "guardians_close"
+        | "vanguards_burrow"
+        | "vanguards_level"
+        | "tekton_anvil"
+        | "shaman_spawn"
+        | "shaman_frenzy"
+        | "mystic_curse";
+    uids: number[];
+    spots: { x: number; y: number }[];
+};
 // Sim.puzzleHint: where a raid puzzle wants the hero next (no spot: "chests", any of them)
 export type PuzzleHint =
     | {
@@ -15899,6 +15928,173 @@ export class Sim {
                     : { kind: "keystone_taken" };
             }
         }
+    }
+
+    // What a Chambers boss's mechanic wants of the hero now, the most pressing first: a
+    // playtester missed the meat tree, the Olm's progress and more, each said once as it began
+    // and gone. Read only.
+    get bossHint(): BossHint | undefined {
+        if (!this.map.raid) {
+            return undefined;
+        }
+        const tick = this.tick;
+        const up = this.enemies.filter((e) => !e.dead);
+        const of = (id: string) => up.filter((e) => e.def.id === id);
+        const hint = (
+            kind: BossHint["kind"],
+            uids: number[] = [],
+            spots: { x: number; y: number }[] = [],
+        ): BossHint => ({ kind, uids, spots });
+        // A ground mark of this attack still out: landed and lingering, or still to land
+        const marks = (name: string, uid?: number) =>
+            this.hazards
+                .filter(
+                    (h) =>
+                        h.attack.name === name &&
+                        h.endTick !== -1 &&
+                        (uid === undefined || h.enemyUid === uid),
+                )
+                .map((h) => ({ x: h.x, y: h.y }));
+        // The Great Olm
+        const olm = this.olm;
+        const head = olm && up.find((e) => e.uid === olm.uid);
+        if (olm && head) {
+            // Only while his bolt's still to come: the portal lingers a while after
+            const portal = "Teleport portals";
+            if (
+                head.bossState?.windup?.attack.name === portal ||
+                this.enemyProjectiles.some((shot) => shot.attack?.name === portal)
+            ) {
+                const portals = marks(portal);
+                if (portals.length > 0) {
+                    return hint("olm_portal", [], portals);
+                }
+            }
+            const pools = marks("Life siphon");
+            if (pools.length > 0) {
+                return hint("olm_pools", [], pools);
+            }
+            if (olm.sinkUntil !== undefined) {
+                return hint("olm_sink");
+            }
+            const hands = olm.hands.filter((hand) => !hand.dead);
+            if (hands.length === 0) {
+                return hint("olm_head", [head.uid]);
+            }
+            const [left, right] = olm.hands;
+            if (left && !left.dead && left.shieldEnd > tick && right && !right.dead) {
+                return hint("olm_clench", [right.uid]);
+            }
+            return hint(
+                "olm_claws",
+                hands.map((hand) => hand.uid),
+            );
+        }
+        // The Muttadiles: her clutch, the tree she's gone to, the small one first
+        for (const big of of("cox_muttadile_big")) {
+            if (big.bossState?.ordeal) {
+                return hint("mutt_eggs", [], marks("Clutch", big.uid));
+            }
+        }
+        for (const mutt of [...of("cox_muttadile"), ...of("cox_muttadile_big")]) {
+            const tree = mutt.bossState?.retreat?.to;
+            if (tree !== undefined && up.some((e) => e.uid === tree)) {
+                return hint("mutt_tree", [tree]);
+            }
+        }
+        const small = of("cox_muttadile");
+        if (small.length > 0 && of("cox_muttadile_submerged").length > 0) {
+            return hint(
+                "mutt_small",
+                small.map((e) => e.uid),
+            );
+        }
+        // Vasa Nistirio at a crystal, or on his way to one
+        for (const vasa of of("vasa_nistirio")) {
+            const retreat = vasa.bossState?.retreat;
+            if (retreat?.until !== undefined) {
+                const crystals = (retreat.summons ?? []).filter((uid) =>
+                    up.some((e) => e.uid === uid),
+                );
+                if (crystals.length > 0) {
+                    return hint("vasa_crystal", crystals);
+                }
+            } else if (retreat) {
+                return hint("vasa_going");
+            }
+        }
+        // Vespula's room: soldiers to kill, her portal open, or her up and it shielded
+        const portal = of("abyssal_portal")[0];
+        if (portal) {
+            const soldiers = of("vespine_soldier");
+            if (soldiers.length > 0) {
+                return hint(
+                    "vespula_soldiers",
+                    soldiers.map((e) => e.uid),
+                );
+            }
+            if (of("vespula_grounded").length > 0) {
+                return hint("vespula_portal", [portal.uid]);
+            }
+            if (of("vespula").length > 0) {
+                return hint("vespula_flying");
+            }
+        }
+        // The Guardians: rubble rolling back together, or the hero hitting from too far off
+        const guardians = up.filter((e) => e.def.upClose && e.boss);
+        if (guardians.length > 0) {
+            const rubble = of("cox_guardian_rubble");
+            if (rubble.length > 0) {
+                return hint(
+                    "guardian_rubble",
+                    rubble.map((e) => e.uid),
+                );
+            }
+            const { x, y } = this.player;
+            const near = guardians.some(
+                (g) => fm.hypot(g.x - x, g.y - y) - g.radius <= g.def.upClose!.reach,
+            );
+            if (!near) {
+                return hint("guardians_close");
+            }
+        }
+        // The Vanguards: under the floor, or drifting apart (hit the healthiest)
+        const vanguards = up.filter((e) => e.def.boss?.burrows || e.bossState?.burrow);
+        if (vanguards.length > 0) {
+            if (vanguards.some((e) => e.bossState?.burrow)) {
+                return hint("vanguards_burrow");
+            }
+            const balance = vanguards[0].def.boss?.balance;
+            const share = (e: Enemy) => e.hp / e.maxHp;
+            const top = vanguards.reduce((a, b) => (share(b) > share(a) ? b : a));
+            const low = vanguards.reduce((a, b) => (share(b) < share(a) ? b : a));
+            if (balance && vanguards.length > 1 && share(top) - share(low) > balance.warn) {
+                return hint("vanguards_level", [top.uid]);
+            }
+        }
+        // Tekton at his anvil, or on his way back to it
+        for (const tekton of of("tekton")) {
+            if (tekton.bossState?.retreat) {
+                return hint("tekton_anvil", [tekton.uid]);
+            }
+        }
+        // The shamans' spawn, and a frenzy
+        const spawn = of("cox_shaman_spawn");
+        if (spawn.length > 0) {
+            return hint(
+                "shaman_spawn",
+                spawn.map((e) => e.uid),
+            );
+        }
+        if (up.some((e) => e.def.id.startsWith("cox_lizardman_shaman") && e.bossState?.ordeal)) {
+            return hint("shaman_frenzy");
+        }
+        // A mystic's curse: into its glow
+        const curses = marks("Curse");
+        if (curses.length > 0) {
+            return hint("mystic_curse", [], curses);
+        }
+        return undefined;
     }
 
     // The Tightrope for the HUD: whether you've the keystone, someone has, or it's still across,

@@ -445,7 +445,8 @@ soon as it's solved (the Tightrope, once its keystone's brought). A new kind goe
 `Sim.startRaidPuzzle` and `stepRaidPuzzle`, and its steps for the bot in `scripts/game/coxBot.ts`.
 A mistake in one emits `raidPuzzleMistake`, for a `cleanPuzzle` Combat Achievement. What it wants
 of the hero now goes in `Sim.puzzleHint` (a kind, said at the top of the screen as
-`ui.raid.hint.<kind>`, and a spot for the hint arrow), or a playtester's left guessing. A rule just
+`ui.raid.hint.<kind>`, and a spot for the hint arrow), or a playtester's left guessing; a Chambers
+boss's mechanic the player has to act on goes in `Sim.bossHint` the same way, under its bar. A rule just
 for the room (the Ice demon's cold) is added as it starts and taken away after, as an invader's
 pocket is. Scenery the puzzle changes (the Tightrope's keystone, Thieving's chests) is left out of
 the room's cut (`chambersOfXeric.ts`) and drawn by `GameView` from the puzzle's state, its locs

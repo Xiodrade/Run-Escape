@@ -2498,6 +2498,10 @@ const OLM_ATTACKS: BossAttackDef[] = [
             spots: [{ shape: "scatter", count: 1, spread: 6, awayFrom: 3 }],
             radius: 1.6,
             safe: true,
+            // Up till his bolt's landed (without it, a safe mark's spent the tick it's laid: no
+            // one could ever stand in it), and drawn as the mystics' curse's glow
+            lingers: { seconds: 8, interval: 60, damage: 0 },
+            spotAnim: 1581,
         },
     },
     // While he sinks and swaps sides: crystals shaken down all over the floor

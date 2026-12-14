@@ -515,6 +515,37 @@ keystone, or with it in hand the barrier. The crabs' flashing notice alone left 
 and the Tightrope's line in the HUD's corner with no arrow another. The HUD's corner keeps each
 puzzle's counts (the Tightrope's keystones brought).
 
+### The bosses' hints
+
+Every boss's mechanic says what it wants under the bar for as long as it's on, and the hint arrow
+marks what to hit or stand on (`Sim.bossHint`, the HUD's `bossHint`, `ui.raid.boss_hint.<kind>`).
+Each one's message was said once as it began and gone: a playtester fought the small Muttadile
+with no idea what the tree was for. The most pressing first:
+
+| Boss           | While                                   | Says, and marks                                 |
+| -------------- | --------------------------------------- | ----------------------------------------------- |
+| Great Olm      | his portal's bolt is coming             | stand in the portal (marked)                    |
+|                | his life siphon's pools are out         | stand on the pools (marked)                     |
+|                | he sinks to the other wall              | keep moving through the crystals                |
+|                | his left claw's clenched                | hit the right claw (marked)                     |
+|                | his claws are up / his head's alone     | kill both claws / kill the head (marked)        |
+| Muttadiles     | the big one guards her clutch           | crush the eggs (marked)                         |
+|                | one runs to the meat tree               | cut it down (marked)                            |
+|                | the big one's still under the pool      | kill the small one (marked)                     |
+| Vasa Nistirio  | at a crystal / on his way to one        | break the crystal (marked) / be ready           |
+| Vespula's room | soldiers are out / she's landed / flies | kill them / break the portal / hit her (marked) |
+| Guardians      | rubble's rolling / you're too far off   | smash the rubble (marked) / get in close        |
+| Vanguards      | burrowing / their health drifts apart   | keep clear / hit the healthiest (marked)        |
+| Tekton         | at or going to his anvil                | hit him hard there (marked)                     |
+| Shamans        | spawn are out / one's in a frenzy       | kill the spawn (marked) / keep moving           |
+| Mystics        | a curse is coming                       | stand in the glow (marked)                      |
+
+With a line under the bar, or a room's bars, the toasts start lower down (`ui-boss-tall`).
+
+**The Olm's portal** had no `lingers`, so its safe mark was spent the tick after it was laid: no
+one could stand in it, and his bolt always hit. It lingers 8 seconds now, drawn as the mystics'
+curse's glow.
+
 ### Several bosses' bars
 
 A raid room of several bosses (the shamans, Vanguards, Guardians, mystics), or in phases, shows a

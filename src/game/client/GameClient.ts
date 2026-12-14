@@ -5922,6 +5922,7 @@ export class GameClient implements GameFrameHandler {
             iceDemon: sim.iceDemonInfo,
             crabs: sim.crabsInfo,
             puzzleHint: getPuzzleHintView(sim),
+            bossHint: sim.bossHint?.kind,
             tightrope: sim.tightropeInfo,
             thieving: sim.thievingInfo,
             tombsRoar:
