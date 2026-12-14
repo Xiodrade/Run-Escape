@@ -10,9 +10,10 @@ import {
     runOf,
 } from "./coop-checks.mjs";
 
-// One of every kind of action the game sends (CoopAction), so a kind the relay's copy doesn't know
-// fails here rather than flagging the run each time a guest takes it
-const EVERY_KIND: Record<CoopAction["kind"], CoopAction> = {
+// One of every kind of action a guest sends (CoopAction), so a kind the relay's copy doesn't know
+// fails here rather than flagging the run each time a guest takes it. A house build is the host's
+// alone (the host's CoopRun takes none from a guest), and the relay checks only guests' actions.
+const EVERY_KIND: Record<Exclude<CoopAction["kind"], "house">, CoopAction> = {
     choose: { kind: "choose", index: 2 },
     reroll: { kind: "reroll" },
     skip: { kind: "skip" },
@@ -58,6 +59,8 @@ describe("the relay's copy of the host's checks", () => {
         for (const action of Object.values(EVERY_KIND)) {
             expect(actionKey(action)).toBeDefined();
         }
+        // A guest's hero building the house is one a host made up
+        expect(actionKey({ kind: "house", id: "table", tier: 0 })).toBeUndefined();
     });
 
     it("takes the heroes from a start any game would play", () => {

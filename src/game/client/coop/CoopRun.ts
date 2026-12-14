@@ -322,7 +322,9 @@ export class CoopRun {
             return;
         }
         const move = "move" in message ? cleanMove(message.move) : undefined;
-        const action = "action" in message ? cleanAction(message.action) : undefined;
+        const sent = "action" in message ? cleanAction(message.action) : undefined;
+        // Only the host builds their house
+        const action = sent?.kind === "house" ? undefined : sent;
         if ("loaded" in message) {
             this.loading.delete(from);
         } else if ("resend" in message) {

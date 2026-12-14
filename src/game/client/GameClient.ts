@@ -22,6 +22,16 @@ import { upgradedName } from "../content/endless";
 import { getEnemy } from "../content/enemies";
 import { passiveExamine, weaponExamine } from "../content/examine";
 import { BlessingId, CAMP_SECONDS, GAUNTLET_FIGHTS, isGauntletOrder } from "../content/gauntlet";
+import {
+    HOUSE_MAP_ID,
+    cleanHouse,
+    getHouseHiddenLocs,
+    getHousePieceAt,
+    getHouseTier,
+    getNextHousePrice,
+    houseFurnitureName,
+    houseTierName,
+} from "../content/house";
 import { INVADER_BY_ID } from "../content/invaders";
 import { isInvasionOpen, rollInvasion, takesInvasions } from "../content/invasions";
 import {
@@ -35,6 +45,7 @@ import { CASKETS, getItem } from "../content/items";
 import { getMapEnemies, getTombsStageEnemies } from "../content/mapEnemies";
 import {
     ALL_MAPS,
+    COOP_MAPS,
     FUN_MAPS,
     MAPS,
     MAP_BY_ID,
@@ -135,6 +146,7 @@ import {
     SaveData,
     SaveStore,
     beatsMap,
+    buildHouseTier,
     buyArmouryUpgrade,
     buyCosmetic,
     buyUpgrade,
@@ -1096,6 +1108,8 @@ export class GameClient implements GameFrameHandler {
     private combat?: CombatTracker;
     // Their views as the HUD last had them (getCombatTrackViews)
     private combatViews?: CombatTrackCache;
+    // The house's hidden locs, and the house they're for (houseHiddenLocs)
+    private houseHidden?: { house: Sim["house"]; locs: number[] };
     private attractTick = 0;
     private attractYaw = 0;
     private display = loadDisplaySettings();
@@ -1186,6 +1200,12 @@ export class GameClient implements GameFrameHandler {
             this.toCoopRun((run) => run.resumed());
         };
         this.coop.onMapChanged = () => this.coop.setMe({ loadout: this.getLoadout() });
+        // The host's left the house, which takes everyone back to the room
+        this.coop.onRunEnded = () => {
+            if (this.coopRun && !this.coopRun.isHost && this.sim?.map.house) {
+                this.leaveRun();
+            }
+        };
         // A guest's cards go by the host's tab (roomPlaysCardsOnly)
         this.coop.onRoomCardsOnlyChanged = () => {
             // Ready no longer, without the cards a Cards only room now takes
@@ -1439,6 +1459,62 @@ export class GameClient implements GameFrameHandler {
     }
 
     // Buys a piece in the Wardrobe's store
+    // The house's piece the player's by, for the HUD's prompt. A co-op guest's is the host's
+    // house, which only the host builds.
+    private getHouseView(sim: Sim): HudNumbers["house"] {
+        const piece = getHousePieceAt(sim.player.x, sim.player.y);
+        if (!piece) {
+            return undefined;
+        }
+        const tier = getHouseTier(sim.house, piece.id);
+        const room = this.coop.room;
+        const host =
+            this.coopRun && !this.coopRun.isHost
+                ? (room?.members.find((m) => m.id === room.hostId)?.name ?? "")
+                : undefined;
+        const price = host === undefined ? getNextHousePrice(sim.house, piece) : undefined;
+        return {
+            id: piece.id,
+            name: houseFurnitureName(piece),
+            built: tier >= 0 ? houseTierName(piece, tier) : undefined,
+            next: price !== undefined ? houseTierName(piece, tier + 1) : undefined,
+            price,
+            afford: price !== undefined && this.save.coins >= price,
+            host,
+        };
+    }
+
+    // Into the player's house, to walk round and build (content/house.ts)
+    visitHouse(): void {
+        void this.startRun(HOUSE_MAP_ID);
+    }
+
+    // Builds a piece of the house to its next tier, there and then (in co-op, the host's alone:
+    // the build goes to everyone's copy as an action)
+    buildHouse(pieceId: string): boolean {
+        if (
+            !this.sim?.map.house ||
+            (this.coopRun && !this.coopRun.isHost) ||
+            !buildHouseTier(this.save, pieceId)
+        ) {
+            this.sounds.denied();
+            return false;
+        }
+        this.sounds.buy();
+        this.persist();
+        this.act({ kind: "house", id: pieceId, tier: getHouseTier(this.save.house, pieceId) });
+        return true;
+    }
+
+    // The house's tiers left unbuilt, hidden: a new list only when the house changes, as each new
+    // one reloads the map square it's in (setHiddenLocs)
+    private houseHiddenLocs(house: Sim["house"]): number[] {
+        if (!this.houseHidden || this.houseHidden.house !== house) {
+            this.houseHidden = { house, locs: getHouseHiddenLocs(house) };
+        }
+        return this.houseHidden.locs;
+    }
+
     buyCosmetic(objId: number): boolean {
         if (!buyCosmetic(this.save, objId)) {
             this.sounds.denied();
@@ -2005,7 +2081,7 @@ export class GameClient implements GameFrameHandler {
     // The maps this player has, and has endless and hard mode for, which rooms
     // go by
     private getUnlocks(): Unlocks {
-        const ids = [...MAPS, ...RAID_MAPS, ...FUN_MAPS].filter(isCoopMap).map((m) => m.id);
+        const ids = COOP_MAPS.map((m) => m.id);
         return {
             maps: ids.filter((id) => isMapUnlocked(this.save, id)),
             endless: ids.filter((id) => isEndlessUnlocked(this.save, id)),
@@ -2130,6 +2206,7 @@ export class GameClient implements GameFrameHandler {
             }),
             ...(remixes.length > 0 && { remixes }),
             ...(isInvasionOpen(this.save.mapVictories) && { invasions: true }),
+            ...(map.house && this.save.house && { house: this.save.house }),
             heroes: room.members.map((member) => ({
                 id: member.id,
                 name: member.name,
@@ -2846,6 +2923,9 @@ export class GameClient implements GameFrameHandler {
         for (let i = 0; i < this.options.stress; i++) {
             sim.spawnEnemy(getEnemy("goblin"), "normal");
         }
+        if (map.house) {
+            sim.house = this.save.house ?? {};
+        }
         this.enterRun(sim, [pet], [this.save.look], cinematic);
     }
 
@@ -2957,6 +3037,9 @@ export class GameClient implements GameFrameHandler {
             party,
             focus,
         });
+        if (map.house) {
+            sim.house = cleanHouse(game.house) ?? {};
+        }
         this.runVault = game.vault && parseWeekKey(game.vault) ? game.vault : undefined;
         const heroes = new Map(game.heroes.map((hero, i) => [hero.id, i]));
         const run = new CoopRun(sim, this.coop.isHost, this.coop, heroes, room.hostId);
@@ -3477,6 +3560,15 @@ export class GameClient implements GameFrameHandler {
     // results. In co-op that's leaving the party (the host's leaving ends it for everyone).
     quitRun(): void {
         const sim = this.sim;
+        // A walk round the house is no run: no results. The host's leaving takes the party back
+        // to the room (onRunEnded); a guest leaves the party, as from any run.
+        if (sim?.map.house) {
+            if (this.coopRun && !this.coopRun.isHost) {
+                this.coop.leave();
+            }
+            this.leaveRun();
+            return;
+        }
         if (sim && !this.coopRun) {
             this.leavePauseMenu();
             sim.giveUp();
@@ -4201,7 +4293,13 @@ export class GameClient implements GameFrameHandler {
         this.showInstruction(performance.now());
 
         setPlayArea(this.renderer, this.grid, this.sim?.map.scaperune === true);
-        this.renderer.setHiddenLocs(this.sim ? undefined : TITLE_HIDDEN_LOCS);
+        this.renderer.setHiddenLocs(
+            this.sim
+                ? this.sim.map.house
+                    ? this.houseHiddenLocs(this.sim.house)
+                    : undefined
+                : TITLE_HIDDEN_LOCS,
+        );
 
         const sim = this.sim;
         if (!sim) {
@@ -5889,6 +5987,7 @@ export class GameClient implements GameFrameHandler {
                 first: (this.save.mapVictories[sim.map.id] ?? 0) === 0,
             },
             objective: getObjectiveView(sim),
+            house: sim.map.house ? this.getHouseView(sim) : undefined,
             tombsWave:
                 sim.tombsRoom && !sim.tombsRoom.boss
                     ? sim.tombsRoom.het

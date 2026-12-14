@@ -299,6 +299,18 @@ export type HudNumbers = {
     // What the map wants of the players now (MapDef.objectives), and how many of its lairs are
     // beaten
     objective?: { text: string; done: number; count: number };
+    // The player-owned house: the piece the player's by (content/house.ts), the tier it's built to
+    // and the next one with its price (none at its last), and whether the bank has that
+    house?: {
+        id: string;
+        name: string;
+        built?: string;
+        next?: string;
+        price?: number;
+        afford: boolean;
+        // A co-op guest's: whose house it is (only they build)
+        host?: string;
+    };
     // The Tombs' Apmeken room: the wave it's on, of how many, and whether it's still waiting for
     // the party to walk through the barrier, or beaten
     tombsWave?: { wave: number; of: number; waiting: boolean; done: boolean; label?: string };

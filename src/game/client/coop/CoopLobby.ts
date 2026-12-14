@@ -287,6 +287,9 @@ export class CoopLobby {
     onReconnecting?: () => void;
     onResumed?: () => void;
     onMapChanged?: () => void;
+    // The host's back in the room with the run still going here (a walk round the house has no
+    // end of its own)
+    onRunEnded?: () => void;
     // The host's tab changed between Cards only and the usual, or the room has a new host: each
     // player's loadout goes by it
     onRoomCardsOnlyChanged?: () => void;
@@ -321,6 +324,7 @@ export class CoopLobby {
         const previousCardsOnly = roomPlaysCardsOnly(this.view.room);
         const previousHost = this.view.room?.hostId;
         const previousCode = this.view.room?.code;
+        const wasStarted = this.view.room?.started === true;
         this.view = { ...this.view, ...changes };
         // A room's chat stays with it: out of it, or into another, it's gone
         if (
@@ -332,6 +336,13 @@ export class CoopLobby {
         this.store.set({ coop: this.view });
         if (this.view.room?.mapId !== previousMap) {
             this.onMapChanged?.();
+        }
+        if (
+            wasStarted &&
+            this.view.room?.code === previousCode &&
+            this.view.room?.started === false
+        ) {
+            this.onRunEnded?.();
         }
         if (
             this.view.room &&

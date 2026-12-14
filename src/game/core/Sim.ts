@@ -2384,6 +2384,9 @@ export class Sim {
     devGod = false;
     // Times the party's died in the Tombs (each a room started over)
     tombsDeaths = 0;
+    // The house's tiers (content/house.ts), on its map: the player's own, or the co-op host's.
+    // Looks only, so it's in no hash; a new object at each build, for the client's hidden locs
+    house: Readonly<Record<string, number>> = {};
     // The Scabaras room's puzzles all solved this run: what unlocks its puzzle helper
     // (SaveData.scabarasBeaten)
     scabarasBeaten = false;
@@ -4235,6 +4238,15 @@ export class Sim {
             this.inventory[index] = { itemId, count: 1 };
         }
         this.emit({ type: "stash", itemId });
+        return true;
+    }
+
+    // A piece of the house built to a tier (lockstep's "house" action, already cleaned)
+    buildHouse(id: string, tier: number): boolean {
+        if (!this.map.house) {
+            return false;
+        }
+        this.house = { ...this.house, [id]: tier };
         return true;
     }
 

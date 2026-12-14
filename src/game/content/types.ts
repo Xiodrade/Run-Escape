@@ -3427,6 +3427,9 @@ export type MapDef = {
     // Ground of our own, from the ScapeRune recipe with this id: the game draws it softer
     // and leaves the world past the arena showing (scaperune/CLAUDE.md)
     scaperune?: boolean;
+    // The player-owned house (content/house.ts): walked round to build furniture, on no tab, and
+    // its runs never recorded
+    house?: boolean;
     // A seasonal event: open from the start, outside the campaign's chain
     seasonal?: boolean;
     // Everyone plays this adventurer here, one made for the map (CharacterDef.only: the Avian

@@ -14,10 +14,9 @@ import {
     getRaidLevel,
 } from "../content/invocations";
 import {
-    FUN_MAPS,
+    COOP_MAPS,
     MAPS,
     MAP_BY_ID,
-    RAID_MAPS,
     getMap,
     getMapCharacter,
     isCoopMap,
@@ -617,7 +616,7 @@ function CoopLobby({ ui, client, room }: Props & { room: RoomView }): JSX.Elemen
     const mapList = (
         <div className="ui-select-scroll ui-coop-maps">
             <div className="ui-map-list">
-                {[...MAPS, ...RAID_MAPS, ...FUN_MAPS].filter(isCoopMap).map((m) => {
+                {COOP_MAPS.map((m) => {
                     const selected = m.id === room.mapId;
                     // Others in the room who haven't got it
                     const without = lacking(m.id, false);

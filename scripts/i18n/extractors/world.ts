@@ -13,6 +13,7 @@ import { ENEMIES } from "../../../src/game/content/enemies";
 import * as demos from "../../../src/game/content/floorDemos";
 import { FUN_MAPS } from "../../../src/game/content/fun/maps";
 import { BLESSINGS } from "../../../src/game/content/gauntlet";
+import { HOUSE_FURNITURE, HOUSE_MAP } from "../../../src/game/content/house";
 import { RUN_INVOCATIONS } from "../../../src/game/content/invocations";
 import { MAPS } from "../../../src/game/content/maps";
 import { RAID_MAPS, RAID_SUPPLIES, RAID_SUPPLY_CHEST } from "../../../src/game/content/raids";
@@ -138,7 +139,14 @@ function enemyMessages(): Messages {
 
 function mapMessages(): Messages {
     const messages: Messages = {};
-    const maps: MapDef[] = [...MAPS, ...RAID_MAPS, ...FUN_MAPS];
+    const maps: MapDef[] = [...MAPS, ...RAID_MAPS, ...FUN_MAPS, HOUSE_MAP];
+    // The house's furniture and its tiers (content/house.ts)
+    for (const piece of HOUSE_FURNITURE) {
+        put(messages, `house.${piece.id}.name`, piece.name);
+        piece.tiers.forEach((tier, i) =>
+            put(messages, `house.${piece.id}.tier.${i + 1}`, tier.name),
+        );
+    }
     for (const map of maps) {
         put(messages, `map.${map.id}.name`, map.name);
         put(messages, `map.${map.id}.desc`, map.description);

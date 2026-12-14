@@ -61,6 +61,7 @@ import {
 import { characterDescription, characterName, getCharacter } from "../content/characters";
 import { formatTime } from "../content/format";
 import { AWAKENERS_ORB_OBJ } from "../content/gauntlet";
+import { HOUSE_MAP } from "../content/house";
 import { invaderName } from "../content/invasions";
 import { INVOCATION_BY_ID, RAID_BAND_SPRITES, getRaidBand } from "../content/invocations";
 import { getInvocationBadge } from "../content/invocations";
@@ -1161,6 +1162,11 @@ function MenuTiles({ client }: { client: GameClient }): JSX.Element {
                     onClick={() => client.openMenu(item.screen)}
                 />
             ))}
+            <TitleTile
+                name={t("ui.title.house")}
+                objId={HOUSE_MAP.iconObjId}
+                onClick={() => client.visitHouse()}
+            />
         </>
     );
 }
@@ -1809,6 +1815,39 @@ function MapObjective({
 
 // What a raid's hall wants of you: hold out until its boss comes (or take the portal). The first
 // time through, a line on how the raid goes, as it's not like a campaign map.
+// In the house, by a piece: what's built there, and a button to build its next tier
+function HousePrompt({
+    house,
+    client,
+}: {
+    house: NonNullable<HudNumbers["house"]>;
+    client: GameClient;
+}): JSX.Element {
+    return (
+        <div className="ui-house-prompt">
+            <div>
+                {house.name}: {house.built ?? t("ui.house.empty")}
+            </div>
+            {house.host !== undefined ? (
+                <div className="ui-house-done">
+                    {t("ui.house.host_builds", { name: house.host })}
+                </div>
+            ) : house.next !== undefined && house.price !== undefined ? (
+                <button
+                    type="button"
+                    className="ui-button ui-house-build"
+                    disabled={!house.afford}
+                    onClick={() => client.buildHouse(house.id)}
+                >
+                    {t("ui.house.build", { tier: house.next })} <Coins amount={house.price} />
+                </button>
+            ) : (
+                <div className="ui-house-done">{t("ui.house.done")}</div>
+            )}
+        </div>
+    );
+}
+
 function RaidObjective({
     room,
     bossIn,
@@ -4776,6 +4815,10 @@ function BossBar({ mapId, client }: { mapId: string; client: GameClient }): JSX.
     const bossIn = useHudNumber(client, (n) => n.bossIn);
     const raidRoom = useHudNumber(client, (n) => n.raidRoom);
     const objective = useHudNumber(client, (n) => n.objective);
+    const house = useHudNumber(client, (n) => n.house);
+    if (house) {
+        return <HousePrompt house={house} client={client} />;
+    }
     if (!boss) {
         if (raidRoom) {
             return raidRoom.waves && bossIn !== undefined ? (
@@ -5429,7 +5472,14 @@ function PauseModal({
     const { titleId, dialogProps } = useDialog<HTMLDivElement>({ modal: !coop });
     const [confirm, confirmDialog] = useConfirm();
     const host = coop && ui.coop.room?.hostId === ui.coop.you;
+    // A walk round the house: nothing to give up, so out with no asking (the host's guests come
+    // back to the room with them)
+    const inHouse = hud.mapId === HOUSE_MAP.id;
     const quit = async () => {
+        if (inHouse) {
+            client.quitRun();
+            return;
+        }
         const answer = await confirm(
             coop
                 ? {
@@ -5555,11 +5605,17 @@ function PauseModal({
                 <div className="ui-row ui-pause-actions">
                     <button
                         className="ui-button ui-pause-action"
-                        title={host ? t("pause.quit.host_warning") : undefined}
+                        title={host && !inHouse ? t("pause.quit.host_warning") : undefined}
                         onClick={quit}
                     >
                         <ItemIcon objId={-1} spriteId={PAUSE_TAB_SPRITES.giveUp} size={24} />
-                        <span>{coop ? t("pause.quit.leave") : t("pause.quit.give_up")}</span>
+                        <span>
+                            {inHouse
+                                ? t("pause.quit.leave_house")
+                                : coop
+                                  ? t("pause.quit.leave")
+                                  : t("pause.quit.give_up")}
+                        </span>
                     </button>
                     <button
                         id="pause-tab-collection"

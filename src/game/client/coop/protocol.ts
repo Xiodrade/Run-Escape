@@ -110,6 +110,8 @@ export type GameStart = {
     invasions?: boolean;
     // The weekly Vault's run: its week (content/vault.ts); the seed and the rest are its
     vault?: string;
+    // The house (content/house.ts), the host's tiers: everyone walks round theirs (cleanHouse)
+    house?: Record<string, number>;
     heroes: { id: string; name: string; characterId: string; loadout: Loadout }[];
 };
 
