@@ -833,6 +833,9 @@ function whatSpoils(
     ) {
         return { kind: "healed", enemyId: e.enemyId };
     }
+    if (e.type === "bossesDrifted" && without.includes("drifted")) {
+        return { kind: "drifted" };
+    }
     // Vespula down, her portal's open (BossDef.lands)
     if (e.type === "bossLanded" && without.includes("landed")) {
         return { kind: "landed", enemyId: e.enemyId };

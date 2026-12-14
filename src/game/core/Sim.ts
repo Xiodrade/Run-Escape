@@ -4922,7 +4922,9 @@ export class Sim {
         if (testRoom) {
             return testRoom;
         }
-        const length = raid.rooms[index].at - (raid.rooms[index - 1]?.at ?? 0);
+        const length =
+            (raid.rooms[index].at - (raid.rooms[index - 1]?.at ?? 0)) *
+            (this.hard && index > 0 ? (raid.hardWaves ?? 1) : 1);
         return Math.max(length, raid.minWaveSeconds ?? RAID_MIN_WAVE_SECONDS);
     }
 
@@ -15027,6 +15029,11 @@ export class Sim {
                     type: "notice",
                     message: `${boss.def.name} protects from ${styles.join(" and ")}!`,
                 });
+            } else if (this.hard && boss.def.boss?.burrows?.hardProtects) {
+                this.emit({
+                    type: "notice",
+                    message: "Each Vanguard protects from the style of the spot it's on!",
+                });
             }
         }
         return boss !== undefined;
@@ -16324,9 +16331,30 @@ export class Sim {
         });
     }
 
+    // What an enemy prays against now: its def's (getProtects), or on hard mode what the spot it's
+    // on prays against (BossDef.burrows hardProtects: Challenge Mode's Vanguards). For the hits and
+    // the overhead prayer both.
+    protectsOf(enemy: Enemy): EnemyDef["protects"] {
+        const burrows = enemy.def.boss?.burrows;
+        const spots = burrows?.hardProtects;
+        if (this.hard && burrows && spots) {
+            let best = 0;
+            let bestD = Infinity;
+            burrows.at.forEach((at, i) => {
+                const d = fm.hypot(at.x - enemy.x, at.y - enemy.y);
+                if (d < bestD) {
+                    best = i;
+                    bestD = d;
+                }
+            });
+            return { styles: [spots.styles[best]], damage: spots.damage };
+        }
+        return getProtects(enemy.def, this.hard);
+    }
+
     // The share of a weapon's hit an enemy takes, praying against its style (EnemyDef.protects)
     private prayedAgainst(enemy: Enemy): number {
-        const protects = getProtects(enemy.def, this.hard);
+        const protects = this.protectsOf(enemy);
         // On expert, a Nylocas takes its own style in full (EnemyDef.onlyStyle). A boss's colour
         // (BossDef.colours) goes on to the rule below as on normal: its own style through its
         // prayer's ownStyle, and expert never lets another style this far (wrongStyle)
@@ -20873,8 +20901,8 @@ export class Sim {
         return secondsToTicks(this.rng.range(least, most) * (this.hardBosses ? 0.5 : 1));
     }
 
-    // Their hitpoints kept level (BossDef.balance): too far apart and they're all back to full, and
-    // burrow at once; nearly, and a swirl over the healthiest and the lowest says so
+    // Their hitpoints kept level (BossDef.balance): too far apart and they're all enraged, for good;
+    // nearly, and a swirl over the healthiest and the lowest says so
     private stepBalance(group: Enemy[], balance: NonNullable<BossDef["balance"]>): void {
         let top = group[0];
         let low = group[0];
@@ -20888,13 +20916,26 @@ export class Sim {
         }
         const gap = top.hp / top.maxHp - low.hp / low.maxHp;
         const lead = group[0].bossState!;
-        if (gap > balance.gap) {
+        // OSRS's heal them all back to full, which a playtester called nuts: the fight's own
+        // enrage instead (enrage()'s message is the last one standing's)
+        if (gap > balance.gap && group.some((e) => !e.bossState!.enraged)) {
             for (const e of group) {
-                e.hp = e.maxHp;
-                this.emit({ type: "enemyHealed", enemyId: e.def.id, healerId: e.def.id });
+                const state = e.bossState!;
+                if (!state.enraged) {
+                    state.enraged = true;
+                    e.speed *= ENRAGED_SPEED;
+                    e.tint = ENRAGED_TINT;
+                    this.emit({
+                        type: "bossEnraged",
+                        enemyId: e.def.id,
+                        message: "",
+                        x: e.x,
+                        y: e.y,
+                    });
+                }
             }
-            this.emit({ type: "notice", message: balance.resetMessage });
-            lead.nextBurrow = this.tick;
+            this.emit({ type: "notice", message: balance.enrageMessage });
+            this.emit({ type: "bossesDrifted" });
             return;
         }
         if (gap > balance.warn && this.tick >= (lead.swirlUntil ?? 0)) {

@@ -506,6 +506,7 @@ export type CombatView = {
 export type BossView = {
     name: string;
     fraction: number;
+    shielded?: boolean;
     enraged: boolean;
     fight?: {
         phase: number;

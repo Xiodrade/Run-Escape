@@ -1658,6 +1658,8 @@ type SimEventBody =
     | { type: "enemyHealed"; enemyId: string; healerId: string }
     // A boss came down out of the air (BossDef.lands: Vespula)
     | { type: "bossLanded"; enemyId: string }
+    // Bosses kept level (BossDef.balance) let drift too far apart, and enraged: the Vanguards
+    | { type: "bossesDrifted" }
     // A random event's visitor came, went or did what they do; on screen for a
     // moment. sound: cache sound effect, -1 for none.
     | { type: "visitor"; message: string; sound: number }
