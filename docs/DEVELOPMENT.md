@@ -3354,6 +3354,14 @@ host turns away counts as an answer too, so the client checks what the sim would
 sending it (a reroll with none left, during a hilt choice, or an event's option that's sold or too
 dear), or a refused action would hold up the real one.
 
+One action is the host's alone: building the house (`{ kind: "house" }`,
+docs/design/player-owned-house.md). The host's coins pay for it, so the host's `CoopRun.receiveUp`
+takes none from a guest, and the relays' checks look only at guests' events, so `actionKey` gives it
+no key. The house's tiers come in the start (`GameStart.house`, the host's) and live on `Sim.house`,
+out of the hashes. A walk round the house has no end, so the host's leaving ends the run for the
+room (`coop.end`), and each guest leaves it when the room says it's stopped
+(`CoopLobby.onRunEnded`).
+
 Auto alch and Auto equip are local `DisplaySettings`, off by default, so never apply them in `Sim`:
 `GameClient.autoAnswerChest` sends the casket's usual action through `act`, as a click would, and
 Auto alch comes first. Auto equip goes by `Loot.shouldAutoEquip`, as Production Prodigy does in

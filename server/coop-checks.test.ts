@@ -12,7 +12,8 @@ import {
 
 // One of every kind of action a guest sends (CoopAction), so a kind the relay's copy doesn't know
 // fails here rather than flagging the run each time a guest takes it. A house build is the host's
-// alone (the host's CoopRun takes none from a guest), and the relay checks only guests' actions.
+// alone (the host's CoopRun takes none from a guest), and the relay checks only guests' events
+// (RunWatch.checkEvent), so it has no key.
 const EVERY_KIND: Record<Exclude<CoopAction["kind"], "house">, CoopAction> = {
     choose: { kind: "choose", index: 2 },
     reroll: { kind: "reroll" },
@@ -133,6 +134,14 @@ describe("watching a run", () => {
         watch.down({ upTo: frame, events: events.map((e) => ({ frame, ...e })) }, now);
     };
     const kinds = () => reports.map(([kind]) => kind);
+
+    it("leaves the host's own house builds be, and catches one made up for a guest", () => {
+        pass(4000);
+        pass(60, [{ hero: 0, action: { kind: "house", id: "table", tier: 1 } }]);
+        expect(kinds()).toEqual([]);
+        pass(60, [{ hero: 1, action: { kind: "house", id: "table", tier: 1 } }]);
+        expect(kinds()).toEqual(["action"]);
+    });
 
     it("finds nothing in an honest run", () => {
         pass(4000);
