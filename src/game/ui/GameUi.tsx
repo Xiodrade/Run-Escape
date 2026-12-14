@@ -4831,7 +4831,7 @@ function BossBar({ mapId, client }: { mapId: string; client: GameClient }): JSX.
                 <div className="ui-boss-bar">
                     <div
                         className={
-                            boss.fight && boss.fight.stage !== "hp"
+                            (boss.fight && boss.fight.stage !== "hp") || boss.shielded
                                 ? "ui-boss-fill ui-boss-fill-shield"
                                 : "ui-boss-fill"
                         }

@@ -991,7 +991,7 @@ export const COMBAT_TASKS: CombatTaskDef[] = [
         // Never more than 40% apart (BossDef.balance), the swirl heeded
         id: "perfectly_balanced",
         name: "Perfectly Balanced",
-        description: "Kill the Vanguards without them resetting.",
+        description: "Kill the Vanguards without them drifting too far apart.",
         tier: "elite",
         type: "mechanical",
         mapId: COX,
@@ -999,7 +999,7 @@ export const COMBAT_TASKS: CombatTaskDef[] = [
             kind: "kill",
             bossIds: ["vanguard_melee", "vanguard_ranged", "vanguard_magic"],
             all: true,
-            without: ["heals"],
+            without: ["drifted"],
         },
     },
     {
@@ -1836,7 +1836,8 @@ export type CombatReason =
               | "died"
               | "frozen"
               | "puzzleMistake"
-              | "artefactLost";
+              | "artefactLost"
+              | "drifted";
       };
 
 // Combat Achievements' sentences, for locales/en/gen.json (scripts/i18n/extractors/gen.ts)
@@ -1855,6 +1856,7 @@ export const COMBAT_MESSAGES: Record<string, string> = {
     "combat.reason.out_of_reach": "out of reach for {seconds} seconds",
     "combat.reason.part": "{task}: {reason}",
     "combat.reason.sleepwalker": "a sleepwalker reached her",
+    "combat.reason.drifted": "they drifted too far apart",
     "combat.reason.hurtCursed": "hurt while cursed",
     "combat.reason.gear": "put on casket gear",
     "combat.reason.secondWeapon": "took a second weapon",

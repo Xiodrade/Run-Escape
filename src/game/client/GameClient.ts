@@ -5790,6 +5790,10 @@ export class GameClient implements GameFrameHandler {
             boss = {
                 name: shownBoss.def.name,
                 fraction: shownBoss.dead ? 0 : shownBoss.hp / shownBoss.maxHp,
+                // Out of reach for now (Vasa at a crystal, a frozen Ice demon): the shield's blue
+                shielded:
+                    !shownBoss.dead &&
+                    (shownBoss.def.unhittable === true || shownBoss.shieldEnd > sim.tick),
                 enraged: !shownBoss.dead && (shownBoss.bossState?.enraged ?? false),
             };
             if (phase && !shownBoss.dead) {

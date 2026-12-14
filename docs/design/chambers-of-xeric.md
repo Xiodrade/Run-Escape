@@ -291,12 +291,17 @@ Ours:
 
 - **Three bosses at once**, each with its style: melee slams, ranged rocks (3x3), magic lava
   balls (3x3).
-- **Health balance**: a gap of more than 40% heals all three. A swirl warns as the gap nears.
+- **Health balance**: a gap of more than 40% enrages all three, for good (OSRS's heal them back to
+  full: a playtester called it nuts). A swirl warns as the gap nears, and the HUD's hint marks the
+  healthiest to hit.
 - **Burrow**: they dive and come up in new corners, trampling lines between (`surge`).
 - **Borrowed, from the Scarab Mages (two bosses fought together, one's death enraging the other):
   the last one standing enrages.** Killing them together (within 10 seconds) is the way through,
   as in OSRS's Together We'll Fall.
-- **CM**: they swap places twice as often.
+- **CM**: they swap places twice as often, and each spot prays against a style, whoever's on it
+  (south ranged, north-west melee, north-east magic: `burrows.hardProtects`, `Sim.protectsOf`,
+  drawn as the overhead prayer). It was the same fight as Normal's; the playtester's idea. One
+  style still kills them all, slowly, as the spots move round.
 
 Built as: the melee one (7527, tentacles raised) is the room's boss, and the ranged (7528, rock
 pile) and magic (7529, flat) ones come with it (`RaidRoomDef.others`, spawned as bosses, so the
@@ -305,13 +310,13 @@ weapons that aim themselves, where you stand is what you hit, as OSRS's safe spo
 three-slam `chain`, ranged and magic three 3 by 3 `blast`s each. `BossDef.burrows`: every 20 to 36
 seconds (half that on hard) they sink, cross as the shell (7526, `unhittable`) over a `surge`
 (Trample) each to the next spot round, and come up. `BossDef.balance`: more than 40% apart and all
-are healed to full (an `enemyHealed` each) and burrow at once; past a quarter a swirl (1359,
+are enraged (`bossesDrifted`, for Perfectly Balanced); past a quarter a swirl (1359,
 UNCONFIRMED as OSRS's tornado) loops over the healthiest and the lowest. `enrage.partner.last`:
-only the last one standing enrages. Perfectly Balanced is a `kill` of `all` three without heals;
+only the last one standing enrages. Perfectly Balanced is a `kill` of `all` three without drifting;
 Together We'll Fall a `killTogether` of the three within 10 seconds. The bot goes to the
 healthiest as they drift apart. Room hitpoints 13,500 to 20,000 after the playtest that found
 fights too short; no phase of their own, since one held or out of reach would throw their balance
-and heal all three.
+and enrage all three.
 
 ### Lizardman shamans (floor 1)
 
@@ -611,7 +616,12 @@ doesn't drip, and feeds at 10 or at what's still wanted.
 
 ## 7. Challenge Mode
 
-- `MapDef.hard`: enemies' hitpoints and damage up, bullets up.
+- `MapDef.hard`: enemies' hitpoints and damage up, bullets up. Hitpoints 1.4 times Normal's (2 at
+  first): a playtester's raid ran 49 minutes to its thirteenth room of sixteen, twice the Theatre's
+  expert mode or a 500 Tombs, at about four minutes a room.
+- Its second and third halls two and a half minutes rather than four (`RaidDef.hardWaves`, 0.625
+  of each hall's time past the first's), with every room's levels (`clearLevels`) making up their
+  experience. The first keeps its four: shorter, the bot met Tekton at level 3 to 12 and died.
 - Every room, in order.
 - Each boss's `hard: true` attacks (sections 5 and 6).
 - Each boss's OSRS weakness, as `EnemyDef.hardProtects` (`CM_RESISTS` in `chambers.ts`): another
@@ -638,7 +648,7 @@ unique on the map.
 | Stop Drop and Roll             | master | Kill Vasa before his second teleport                     |
 | Redemption Enthusiast          | elite  | Kill the portal without Vespula landing                  |
 | Mutta-diet                     | elite  | Kill the Muttadiles with no heal from the meat tree      |
-| Perfectly Balanced             | elite  | Kill the Vanguards without them resetting                |
+| Perfectly Balanced             | elite  | Kill the Vanguards without them drifting too far apart   |
 | Together We'll Fall            | elite  | Kill all three Vanguards within 10 seconds               |
 | Shayzien Specialist            | elite  | Kill the shamans without being hit by one                |
 | Dancing with Statues           | elite  | Kill the Guardians without a falling rock hitting you    |

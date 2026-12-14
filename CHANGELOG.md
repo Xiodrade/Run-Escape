@@ -34,6 +34,12 @@ the version in the corner).
   eggs, the Guardians' rubble, the shamans' spawn, Vespula's soldiers and portal, the Vanguard to
   hit, the mystics' glow and the Great Olm's claws, head, portal and pools.
 - The Great Olm's portal stays up till his bolt lands, so standing in it saves you.
+- Vasa's boulders, Tekton's anvil sparks and the shamans' acid are marked plainly on the floor,
+  their reach outlined in red: they were too faint to see on the Chambers' dark floors.
+- The Vanguards drifting too far apart enrage rather than heal back to full, and on Challenge
+  Mode each of their spots protects from a style, whoever's standing on it.
+- The Chambers of Xeric's Challenge Mode is shorter: its bosses have less health and its halls
+  after the first last two and a half minutes.
 - Every boss and puzzle room you clear in the Chambers of Xeric levels you up three times: its
   rooms have no waves, so your build barely grew between its halls.
 

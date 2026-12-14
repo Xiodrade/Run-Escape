@@ -675,6 +675,24 @@ describe("the Vanguards", () => {
         expect(new Set(three.map((e) => e.bossState!.burrowSpot)).size).toBe(3);
     });
 
+    it("protect in Challenge Mode from their spot's style, and that moves as they do (playtest)", () => {
+        for (const hard of [false, true]) {
+            const sim = fight(map, hard);
+            seconds(sim, 0.5);
+            const three = vanguards(sim);
+            // The spots: south ranged, north-west melee, north-east magic, whoever's on them
+            expect(three.map((e) => sim.protectsOf(e)?.styles)).toEqual(
+                hard ? [["ranged"], ["melee"], ["magic"]] : [undefined, undefined, undefined],
+            );
+            if (hard) {
+                const [first] = three;
+                first.x = spots[1].x;
+                first.y = spots[1].y;
+                expect(sim.protectsOf(first)?.styles).toEqual(["melee"]);
+            }
+        }
+    });
+
     it("burrow twice as often in Challenge Mode", () => {
         const sim = fight(map, true);
         seconds(sim, 0.5);
@@ -682,7 +700,7 @@ describe("the Vanguards", () => {
         expect(lead.nextBurrow! - sim.tick).toBeLessThanOrEqual(18 * TICKS_PER_SECOND);
     });
 
-    it("warn as their health drifts apart, and heal back to full past 40%", () => {
+    it("warn as their health drifts apart, and enrage past 40%, unhealed (playtest)", () => {
         const sim = fight(map);
         seconds(sim, 0.5);
         const [melee, ranged, magic] = vanguards(sim);
@@ -697,11 +715,13 @@ describe("the Vanguards", () => {
         ranged.hp = ranged.maxHp * 0.55;
         melee.hp = melee.maxHp * 0.9;
         sim.step();
-        const healed = sim.takeEvents().filter((e) => e.type === "enemyHealed");
-        expect(healed).toHaveLength(3);
+        const events = sim.takeEvents();
+        expect(events.filter((e) => e.type === "enemyHealed")).toHaveLength(0);
+        expect(events.filter((e) => e.type === "bossEnraged")).toHaveLength(3);
         for (const e of [melee, ranged, magic]) {
-            expect(e.hp).toBe(e.maxHp);
+            expect(e.bossState!.enraged).toBe(true);
         }
+        expect(ranged.hp).toBeCloseTo(ranged.maxHp * 0.55, 0);
     });
 
     it("enrage only the last one standing", () => {

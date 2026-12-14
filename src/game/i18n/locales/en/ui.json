@@ -517,7 +517,7 @@
     "ui.raid.boss_hint.guardian_rubble": "Smash the marked rubble before it rolls back together",
     "ui.raid.boss_hint.guardians_close": "Get in close: only blows from up close crack their stone",
     "ui.raid.boss_hint.vanguards_burrow": "They're burrowing to new spots: keep out of their way",
-    "ui.raid.boss_hint.vanguards_level": "Keep them level: hit the marked healthiest one, or they all heal",
+    "ui.raid.boss_hint.vanguards_level": "Keep them level: hit the marked healthiest one, or they all enrage",
     "ui.raid.boss_hint.tekton_anvil": "Hit Tekton hard at his anvil to break off his repair",
     "ui.raid.boss_hint.shaman_spawn": "Kill the marked spawn before they reach you and burst",
     "ui.raid.boss_hint.shaman_frenzy": "A shaman's in a frenzy, leaping at you: keep moving",

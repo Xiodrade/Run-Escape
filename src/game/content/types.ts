@@ -2314,16 +2314,20 @@ export type BossDef = {
         sinkSeq?: number;
         riseSeq?: number;
         message: string;
+        // Hard mode: each of at's spots prays against a style (by its index), whoever's standing
+        // on it taking damage of that one (Challenge Mode's Vanguards, so the style to use moves
+        // round as they do). Sim.protectsOf
+        hardProtects?: { styles: CombatStyle[]; damage: number };
     };
     // Kept level with the others that have one (the Vanguards): the healthiest more than gap of
-    // its hitpoints ahead of the lowest and they're all healed to full, and burrow (burrows) at
-    // once. Past warn, spotAnim swirls over those two, and message is said the first time.
+    // its hitpoints ahead of the lowest and they're all enraged for good (enrageMessage said). Past
+    // warn, spotAnim swirls over those two, and message is said the first time.
     balance?: {
         gap: number;
         warn: number;
         spotAnim: number;
         message: string;
-        resetMessage: string;
+        enrageMessage: string;
     };
     // A shield that slides back and forth between the boss and the player,
     // which its blockable attacks can't get through (like TzKal-Zuk's
@@ -3023,6 +3027,8 @@ export type CombatAvoid =
     | "sleepwalkers"
     | "heals"
     | "landed"
+    // Bosses kept level let drift too far apart (BossDef.balance: the Vanguards)
+    | "drifted"
     | { attacks: string[] };
 
 // What a run has to keep to while it beats its map
@@ -4953,6 +4959,9 @@ export type RaidDef = {
     // The raid points that make the chest's best chance of a purple (PURPLE_POINTS when unset):
     // a raid of more rooms earns more over a clear
     purplePoints?: number;
+    // On hard mode, this share of each room's waves past the first room's (the Chambers' later
+    // halls, shorter on Challenge Mode)
+    hardWaves?: number;
     // Levels each hero goes up as a room with a boss or a puzzle is cleared (the Chambers': its
     // rooms have no waves of their own, so a build hardly grew past its halls)
     clearLevels?: number;

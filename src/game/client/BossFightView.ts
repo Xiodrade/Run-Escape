@@ -2650,8 +2650,11 @@ export class BossFightView {
             if (isPrayerIgnored(enemy.def, sim.expert)) {
                 continue;
             }
-            // A colour of Nylocas Vasilias shows the two styles it holds back, not its prayer
-            const styles = getBossPrayerStyles(enemy.def, sim.hard);
+            // A colour of Nylocas Vasilias shows the two styles it holds back, not its prayer; a
+            // Challenge Mode Vanguard, its spot's (Sim.protectsOf)
+            const styles = enemy.def.boss?.burrows?.hardProtects
+                ? (sim.protectsOf(enemy)?.styles ?? [])
+                : getBossPrayerStyles(enemy.def, sim.hard);
             const frame = styles.length > 0 ? getPrayerHeadicon(styles) : undefined;
             const sprite =
                 frame === undefined

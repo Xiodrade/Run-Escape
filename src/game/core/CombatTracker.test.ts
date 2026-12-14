@@ -171,7 +171,7 @@ describe("boss kills", () => {
         );
     });
 
-    test("the Vanguards: all three without a reset, and all three within ten seconds", () => {
+    test("the Vanguards: all three without drifting apart, and all three within ten seconds", () => {
         const vanguards = ["vanguard_ranged", "vanguard_magic", "vanguard_melee"];
         const sim = createSim("chambers_of_xeric");
         const tracker = track(sim);
@@ -185,11 +185,11 @@ describe("boss kills", () => {
         expect(done).toContain("together_well_fall");
         expect(done.indexOf("perfectly_balanced")).toBe(done.length - 2);
 
-        // A reset spoils one, and too long between the first and last the other
+        // Drifting apart spoils one, and too long between the first and last the other
         const slow = createSim("chambers_of_xeric");
         const late = track(slow);
         late.observe(slow, [spawned("vanguard_melee")]);
-        late.observe(slow, [{ type: "enemyHealed", enemyId: "vanguard_magic", healerId: "x" }]);
+        late.observe(slow, [{ type: "bossesDrifted" }]);
         const missed: string[] = [];
         for (const id of vanguards) {
             missed.push(...ids(late.observe(slow, [killed(id)])));
