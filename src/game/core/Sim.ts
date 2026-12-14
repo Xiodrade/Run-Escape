@@ -647,6 +647,8 @@ const RELOCATE_DISTANCE = 34;
 const UNREACHABLE_RELOCATE_TICKS = 3 * TICKS_PER_SECOND;
 // A raid's room, cleared: seconds to gather what's on the ground before the next
 const RAID_CLEARED_SECONDS = 2;
+// ...and before the supply chest opens, so the loot's seen flying in
+const RAID_SHOP_DELAY_SECONDS = 1.5;
 // The waves a raid's room has at the least (RaidDef.minWaveSeconds)
 const RAID_MIN_WAVE_SECONDS = 60;
 // How close to a raid hall's teleporter asks to use it (tiles from its middle; it's 2 by 2 and solid)
@@ -9316,8 +9318,12 @@ export class Sim {
                 this.raidShopQueue = this.heroes
                     .filter((hero) => this.isUp(hero))
                     .map((hero) => hero.index);
-                this.openNextRaidShop();
             }
+        } else if (
+            this.raidShopQueue.length > 0 &&
+            this.tick - this.raidStageTick >= RAID_SHOP_DELAY_SECONDS * TICKS_PER_SECOND
+        ) {
+            this.openNextRaidShop();
         } else if (this.tick - this.raidStageTick >= RAID_CLEARED_SECONDS * TICKS_PER_SECOND) {
             let next = this.raidRoom + 1;
             while (this.raidSkipped[next]) {
@@ -9835,6 +9841,10 @@ export class Sim {
         const boss = this.enemies.find((e) => e.uid === fight.uid);
         if (!boss || boss.dead) {
             fight.beatenTick = this.tick;
+            for (const pickup of this.pickups) {
+                pickup.attracted = true;
+                pickup.speed = Math.max(pickup.speed, 0.15);
+            }
             this.emit({ type: "notice", message: "The path is done. Back to the Nexus..." });
             return;
         }

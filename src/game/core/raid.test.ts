@@ -140,6 +140,19 @@ function killBosses(sim: Sim): void {
     sim.step();
 }
 
+// On to the supply chest, which waits a moment for the floor's loot to fly in
+function toChest(sim: Sim): void {
+    for (let i = 0; i < 2 * TICKS_PER_SECOND && sim.state !== "event"; i++) {
+        for (const hero of sim.heroes) {
+            sim.as(hero.index, () => {
+                if (sim.state === "levelUp" && sim.choices.length > 0) sim.choose(0);
+                if (sim.state === "chest" && sim.chests.length > 0) sim.resolveChest("take");
+            });
+        }
+        sim.step();
+    }
+}
+
 describe("raids", () => {
     it("brings what's left on the hall's floor to the boss, but not caskets", () => {
         const sim = raid();
@@ -584,6 +597,9 @@ describe("raids", () => {
         const sim = raid();
         toRoomSecond(sim, 31);
         killBosses(sim);
+        expect(sim.state).toBe("playing");
+        sim.pickups = [];
+        toChest(sim);
         expect(sim.state).toBe("event");
         expect(sim.offer?.def.id).toBe("raid_supplies");
         // Down at once, and nothing taken
@@ -2083,6 +2099,7 @@ describe("raids in co-op", () => {
         toBoss(sim);
         sim.leave(1);
         killBosses(sim);
+        toChest(sim);
         expect(sim.offer?.hero).toBe(0);
         sim.as(0, () => sim.leaveEvent());
         // Player 2 is next: player 1's gone
@@ -2095,6 +2112,7 @@ describe("raids in co-op", () => {
         const sim = partyRaid(3);
         toBoss(sim);
         killBosses(sim);
+        toChest(sim);
         expect(sim.offer?.hero).toBe(0);
         sim.leave(0);
         expect(sim.offer?.hero).toBe(1);

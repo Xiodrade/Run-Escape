@@ -17,6 +17,8 @@ the version in the corner).
   fire spells hit the Ice demon twice as hard; Challenge Mode has less health and quicker later
   halls; the Vanguards enrage when drifting apart instead of healing (Perfectly Balanced now goes
   by that), and protect by spot on Challenge Mode; a Guardian's charge breaks the rock it hits.
+- Raid loot, by Okaeri: it's seen flying to you as a room ends, before the supply chest and
+  before the Tombs' Nexus.
 
 ### Fixed
 
