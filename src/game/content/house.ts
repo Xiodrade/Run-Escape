@@ -3,20 +3,28 @@ import { tr } from "../i18n";
 import { HouseHotspot, isOnWall } from "../scaperune/maps/houseRooms";
 import {
     DOORWAY,
+    DOOR_HOTSPOT,
     GARDEN_SLOT,
     HOUSE_GRID,
     HOUSE_ROOM_BY_ID,
     HOUSE_ROOM_KINDS,
+    HOUSE_WALL,
     HouseRoomKind,
     HouseRoomPlace,
     PLAYER_HOUSE,
     ROOM_TILES,
     START_LAYOUT,
+    fitRotation,
+    getOpenDoors,
     houseLoc,
-    turnedSize,
+    isDoorJoined,
+    isOnGrid,
+    roomDoors,
+    slotPast,
+    turnSpot,
 } from "../scaperune/maps/playerHouse";
 import { PET_BY_ID, getFoundPets } from "./pets";
-import { TROPHY_BY_ID } from "./trophies";
+import { TROPHY_BY_ID, trophyName } from "./trophies";
 import { MapDef } from "./types";
 
 // The player-owned house (docs/design/player-owned-house.md): banked coins into rooms and their
@@ -112,26 +120,37 @@ export function getHouseHotspot(
 }
 
 // A house as a save or a co-op host sent it, made clean: the garden where it always is, rooms of
-// kinds there are on free slots of the grid, each beside one before it (so all are joined up),
-// and a tier each for hotspots those rooms have, within their tiers. Undefined for none.
+// kinds there are on free slots of the grid, each turned (0 to 3) and joined door to door to one
+// before it (so all are joined up), and a tier each for hotspots those rooms have, within their
+// tiers. Undefined for none, or for a house of rooms with no turns (getOldHouseRefund's).
 export function cleanHouse(value: unknown): HouseState | undefined {
-    if (!value || typeof value !== "object" || !Array.isArray((value as HouseState).rooms)) {
+    if (
+        !value ||
+        typeof value !== "object" ||
+        isOldHouse(value) ||
+        !Array.isArray((value as HouseState).rooms)
+    ) {
         return undefined;
     }
-    const rooms: HouseRoomPlace[] = [{ kind: "garden", ...GARDEN_SLOT }];
+    const rooms: HouseRoomPlace[] = [{ kind: "garden", ...GARDEN_SLOT, rotation: 0 }];
     for (const room of (value as HouseState).rooms.slice(0, HOUSE_GRID * HOUSE_GRID)) {
-        const { kind, x, y } = (room ?? {}) as Partial<HouseRoomPlace>;
+        const { kind, x, y, rotation } = (room ?? {}) as Partial<HouseRoomPlace>;
         if (
             typeof kind === "string" &&
             kind !== "garden" &&
             HOUSE_ROOM_BY_ID.has(kind) &&
             Number.isInteger(x) &&
             Number.isInteger(y) &&
+            Number.isInteger(rotation) &&
+            rotation! >= 0 &&
+            rotation! < 4 &&
             isOnGrid(x!, y!) &&
-            !rooms.some((r) => r.x === x && r.y === y) &&
-            rooms.some((r) => Math.abs(r.x - x!) + Math.abs(r.y - y!) === 1)
+            !rooms.some((r) => r.x === x && r.y === y)
         ) {
-            rooms.push({ kind, x: x!, y: y! });
+            const place = { kind, x: x!, y: y!, rotation: rotation! };
+            if ([0, 1, 2, 3].some((side) => isDoorJoined(rooms, place, side))) {
+                rooms.push(place);
+            }
         }
     }
     const house: HouseState = { rooms, built: {} };
@@ -147,23 +166,51 @@ export function cleanHouse(value: unknown): HouseState | undefined {
     return house;
 }
 
-function isOnGrid(x: number, y: number): boolean {
-    return x >= 0 && y >= 0 && x < HOUSE_GRID && y < HOUSE_GRID;
+// A house from before rooms had doors and turns (on the playtest site): one hall of pieces to
+// tiers, or rooms on a grid with no turns, every side open
+function isOldHouse(value: unknown): value is object {
+    if (!value || typeof value !== "object") {
+        return false;
+    }
+    const rooms = (value as { rooms?: unknown }).rooms;
+    return (
+        !Array.isArray(rooms) ||
+        rooms.some((room) => typeof room === "object" && room && !("rotation" in room))
+    );
 }
 
-// What the first house (one hall of furniture keyed by piece, before rooms) cost, to give back:
-// the house it was is gone
+// What an old house (isOldHouse) cost, to give back: the house it was is gone. Its rooms at
+// their prices, and its tiers at the first ladder (a hall's) or the rooms' (their hotspots')
 export function getOldHouseRefund(value: unknown): number {
-    if (!value || typeof value !== "object" || "rooms" in value) {
+    if (!isOldHouse(value)) {
         return 0;
     }
-    let coins = 0;
-    for (const tier of Object.values(value)) {
-        if (Number.isInteger(tier) && tier >= 0) {
-            for (let i = 0; i <= Math.min(tier, HOUSE_TIER_PRICES.length - 1); i++) {
-                coins += HOUSE_TIER_PRICES[i];
+    const tierCoins = (tier: unknown, tiers: number) => {
+        let coins = 0;
+        if (Number.isInteger(tier) && (tier as number) >= 0) {
+            for (let i = 0; i <= Math.min(tier as number, tiers - 1); i++) {
+                coins += getHouseTierPrice(i, tiers);
             }
         }
+        return coins;
+    };
+    const { rooms, built } = value as { rooms?: unknown; built?: unknown };
+    if (!Array.isArray(rooms)) {
+        return Object.values(value).reduce<number>(
+            (sum, tier) => sum + tierCoins(tier, HOUSE_TIER_PRICES.length),
+            0,
+        );
+    }
+    let coins = 0;
+    for (const room of rooms) {
+        const kind = HOUSE_ROOM_BY_ID.get((room as { kind?: string })?.kind ?? "");
+        coins += kind?.price ?? 0;
+    }
+    for (const [key, tier] of Object.entries(built && typeof built === "object" ? built : {})) {
+        const hotspot = HOUSE_ROOM_KINDS.flatMap((kind) => kind.hotspots).find(
+            (h) => h.id === key.split(":")[1],
+        );
+        coins += hotspot ? tierCoins(tier, hotspot.tiers.length) : 0;
     }
     return coins;
 }
@@ -189,15 +236,15 @@ function* eachSpot(house: HouseState) {
         const origin = PLAYER_HOUSE.room(room);
         for (const hotspot of HOUSE_ROOM_BY_ID.get(room.kind)!.hotspots) {
             for (const spot of hotspot.spots) {
-                const [sizeX, sizeY] = turnedSize(hotspot.size, spot.rotation);
+                const at = turnSpot(spot, hotspot.size, room.rotation);
                 yield {
                     room,
                     hotspot,
                     key: hotspotKey(room, hotspot.id),
-                    x: origin.x + spot.x,
-                    y: origin.y + spot.y,
-                    sizeX,
-                    sizeY,
+                    x: origin.x + at.x,
+                    y: origin.y + at.y,
+                    sizeX: at.sizeX,
+                    sizeY: at.sizeY,
                 };
             }
         }
@@ -219,6 +266,18 @@ export function getHouseHiddenLocs(house: HouseState, buildMode: boolean): numbe
             }
         });
     }
+    // A door to nothing: its hotspot in build mode, its wall out of it (the garden's has none)
+    for (const door of getOpenDoors(house.rooms)) {
+        const walls = HOUSE_ROOM_BY_ID.get(door.room.kind)!.walls;
+        for (const tile of door.tiles) {
+            const { x, y } = PLAYER_HOUSE.tile(door.room, tile.x, tile.y);
+            if (!buildMode) {
+                hidden.push(x, y, houseLoc(DOOR_HOTSPOT));
+            } else if (walls) {
+                hidden.push(x, y, HOUSE_WALL);
+            }
+        }
+    }
     return hidden;
 }
 
@@ -228,7 +287,7 @@ export function getHouseBoxes(house: HouseState): Box[] {
     const boxes: Box[] = [];
     for (const { hotspot, key, x, y, sizeX, sizeY } of eachSpot(house)) {
         // What hangs on a wall blocks nothing
-        if (getHouseTier(house, key) >= 0 && !isOnWall(hotspot)) {
+        if (getHouseTier(house, key) >= 0 && !isOnWall(hotspot) && hotspot.solid !== false) {
             boxes.push({ x0: x, y0: y, x1: x + sizeX, y1: y + sizeY });
         }
     }
@@ -256,15 +315,16 @@ export function getHouseHotspotAt(
     return best;
 }
 
-// The empty slot a doorway the player's in leads to, if any: by the middle of a side of the
-// room they're in, with nothing built on the other side (and the grid going on)
+// The empty slot a door hotspot the player's by leads to, if any: in the doorway of one of the
+// room's doors (as it's turned) with nothing past it yet, the grid going on
 export function getHouseDoorAt(
     house: HouseState,
     x: number,
     y: number,
 ): { x: number; y: number } | undefined {
     const slot = PLAYER_HOUSE.slotAt(x, y);
-    if (!getHouseRoom(house, slot.x, slot.y)) {
+    const room = getHouseRoom(house, slot.x, slot.y);
+    if (!room) {
         return undefined;
     }
     const origin = PLAYER_HOUSE.room(slot);
@@ -273,49 +333,59 @@ export function getHouseDoorAt(
     // Across the doorway's own tiles (the client puts this before a hotspot's prompt)
     const middle = (DOORWAY[0] + DOORWAY[DOORWAY.length - 1] + 1) / 2;
     const along = (v: number) => Math.abs(v - middle) <= DOORWAY.length / 2;
-    const sides = [
-        { dx: 0, dy: 1, near: ROOM_TILES - localY <= DOOR_REACH && along(localX) },
-        { dx: 1, dy: 0, near: ROOM_TILES - localX <= DOOR_REACH && along(localY) },
-        { dx: 0, dy: -1, near: localY <= DOOR_REACH && along(localX) },
-        { dx: -1, dy: 0, near: localX <= DOOR_REACH && along(localY) },
+    const near = [
+        ROOM_TILES - localY <= DOOR_REACH && along(localX),
+        ROOM_TILES - localX <= DOOR_REACH && along(localY),
+        localY <= DOOR_REACH && along(localX),
+        localX <= DOOR_REACH && along(localY),
     ];
-    for (const { dx, dy, near } of sides) {
-        const to = { x: slot.x + dx, y: slot.y + dy };
-        if (near && isOnGrid(to.x, to.y) && !getHouseRoom(house, to.x, to.y)) {
+    for (const side of roomDoors(room)) {
+        const to = slotPast(room, side);
+        if (near[side] && isOnGrid(to.x, to.y) && !getHouseRoom(house, to.x, to.y)) {
             return to;
         }
     }
     return undefined;
 }
 
-// Adds a room to a house at a free slot beside one, or undefined if it can't go there
+// Adds a room to a house at a free slot, turned to join one there door to door, or undefined if
+// it can't go there
 export function withHouseRoom(
     house: HouseState,
     kind: string,
     x: number,
     y: number,
 ): HouseState | undefined {
-    const next = cleanHouse({ ...house, rooms: [...house.rooms, { kind, x, y }] })!;
-    return next.rooms.length > house.rooms.length ? next : undefined;
+    const rotation = HOUSE_ROOM_BY_ID.has(kind) ? fitRotation(house.rooms, kind, x, y) : undefined;
+    if (
+        rotation === undefined ||
+        kind === "garden" ||
+        getHouseRoom(house, x, y) ||
+        !isOnGrid(x, y)
+    ) {
+        return undefined;
+    }
+    return { ...house, rooms: [...house.rooms, { kind, x, y, rotation }] };
 }
+
+export type HouseDisplay = { objId: number; name: string; x: number; y: number; top: number };
 
 // What the house's built displays show (world tiles, a spot's middle, and the item's height
 // over the floor): a Collection log find each, the newest first, pets left out (they live in
 // the menagerie). found: a save's trophies, oldest first (a co-op host's could be anything).
-export function getHouseDisplays(
-    house: HouseState,
-    found: unknown,
-): { objId: number; x: number; y: number; top: number }[] {
+export function getHouseDisplays(house: HouseState, found: unknown): HouseDisplay[] {
     const finds = (Array.isArray(found) ? [...new Set(found)] : []).reverse().flatMap((id) => {
         const trophy = typeof id === "string" && !PET_BY_ID.has(id) && TROPHY_BY_ID.get(id);
-        return trophy ? [trophy.objId] : [];
+        return trophy ? [trophy] : [];
     });
-    const displays: { objId: number; x: number; y: number; top: number }[] = [];
+    const displays: HouseDisplay[] = [];
     for (const spot of eachSpot(house)) {
         const top = spot.hotspot.tiers[getHouseTier(house, spot.key)]?.top;
         if (top !== undefined && displays.length < finds.length) {
+            const trophy = finds[displays.length];
             displays.push({
-                objId: finds[displays.length],
+                objId: trophy.objId,
+                name: trophyName(trophy),
                 x: spot.x + spot.sizeX / 2,
                 y: spot.y + spot.sizeY / 2,
                 top,
@@ -340,10 +410,10 @@ export function getHouseResidents(
 ): { id: string; x: number; y: number }[] {
     const spots = house.rooms.flatMap((room) => {
         const origin = PLAYER_HOUSE.room(room);
-        return (HOUSE_ROOM_BY_ID.get(room.kind)!.petSpots ?? []).map((spot) => ({
-            x: origin.x + spot.x + 0.5,
-            y: origin.y + spot.y + 0.5,
-        }));
+        return (HOUSE_ROOM_BY_ID.get(room.kind)!.petSpots ?? []).map((spot) => {
+            const at = turnSpot({ ...spot, rotation: 0 }, [1, 1], room.rotation);
+            return { x: origin.x + at.x + 0.5, y: origin.y + at.y + 0.5 };
+        });
     });
     const ids = Array.isArray(found) ? found : [];
     return [...new Set(ids)]

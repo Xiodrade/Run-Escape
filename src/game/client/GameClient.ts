@@ -310,6 +310,8 @@ export const TICK_MS = 1000 / TICKS_PER_SECOND;
 // Seconds into a boss's fight a fight's own button says what it's for, until it's first used: from
 // a moment after the boss is up (risen from its intro), for long enough to read (AbilityView.hint)
 const ABILITY_HINT_FROM = 3;
+// How near a pedestal (tiles, to its middle) its find's name shows
+const HOUSE_FIND_REACH = 1.6;
 const ABILITY_HINT_UNTIL = 15;
 const MAX_TICKS_PER_FRAME = 10;
 // A solo run makes up a late frame's ticks this many a frame at most, rather than
@@ -1525,6 +1527,20 @@ export class GameClient implements GameFrameHandler {
         );
     }
 
+    // The find on the pedestal the player's by, if any: its name, so it's known what it is
+    private getHouseFind(sim: Sim): string | undefined {
+        let best: string | undefined;
+        let bestDistance = HOUSE_FIND_REACH;
+        for (const display of this.view.houseDisplays) {
+            const distance = Math.hypot(display.x - sim.player.x, display.y - sim.player.y);
+            if (distance < bestDistance) {
+                best = display.name;
+                bestDistance = distance;
+            }
+        }
+        return best;
+    }
+
     // Every room of the house this run's in and its hotspots, for the pause menu's House tab
     getHouseList(): { name: string; pieces: HousePieceView[] }[] {
         const sim = this.sim;
@@ -1609,7 +1625,13 @@ export class GameClient implements GameFrameHandler {
         this.sounds.buy();
         this.persist();
         const at = { x: sim.player.x, y: sim.player.y };
-        this.leaveRun();
+        // Straight back in behind a loading screen, never by the title
+        this.leaveRun(false);
+        this.store.set({
+            screen: "loading",
+            loadingText: t("canvas.building_room"),
+            loadingProgress: 10,
+        });
         void this.startRun(HOUSE_MAP_ID, false, undefined, undefined, false, at);
         return true;
     }
@@ -6159,6 +6181,7 @@ export class GameClient implements GameFrameHandler {
             objective: getObjectiveView(sim),
             house: sim.map.house ? this.getHouseView(sim) : undefined,
             houseDoor: sim.map.house ? this.getHouseDoor(sim) : undefined,
+            houseFind: sim.map.house && !this.houseBuildMode ? this.getHouseFind(sim) : undefined,
             houseBuild: this.ownsHouse() ? { on: this.houseBuildMode } : undefined,
             tombsWave:
                 sim.tombsRoom && !sim.tombsRoom.boss

@@ -10,6 +10,7 @@ import { OLM_WALL } from "../content/chambers";
 import { getCharacter } from "../content/characters";
 import { REVIVE_SECONDS, REVIVE_SEQ } from "../content/coop";
 import { getEnemy } from "../content/enemies";
+import type { HouseDisplay } from "../content/house";
 import { CASKETS } from "../content/items";
 import {
     LANTERN_ID,
@@ -575,7 +576,7 @@ export class GameView {
     // The party's pets (GameClient gives them as a run starts)
     readonly pets = new PetFollowers();
     // The house's trophy displays: an item on each, turning slowly (getHouseDisplays)
-    houseDisplays: readonly { objId: number; x: number; y: number; top: number }[] = [];
+    houseDisplays: readonly HouseDisplay[] = [];
     // The map's opening cinematic while it plays (MapDef.cinematic; GameClient sets it)
     cinematic?: CinematicPlayer;
     private readonly cinematicView: CinematicView;

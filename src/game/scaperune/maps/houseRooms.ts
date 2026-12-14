@@ -19,6 +19,8 @@ export type HouseHotspot = {
     // its offset: a flat piece (a portrait) at 4 is inside the stone
     type?: number;
     space: number;
+    // What hangs on a wall even as a normal object (a mounted head) blocks nothing: false
+    solid?: boolean;
     spots: { x: number; y: number; rotation: number }[];
     tiers: HouseTier[];
 };
@@ -38,6 +40,9 @@ export type HouseRoomKind = {
     floor: { underlay: number; overlay?: number };
     // Open air (the garden) has none
     walls: boolean;
+    // The sides it has doors on, unturned: 0 north, 1 east, 2 south, 3 west (OSRS's, a room joins
+    // another where both have one on the side they share)
+    doors: number[];
     hotspots: HouseHotspot[];
     // Where found pets live in it (the menagerie), tiles from its south-west tile
     petSpots?: { x: number; y: number }[];
@@ -104,6 +109,7 @@ export const HOUSE_ROOM_KINDS: HouseRoomKind[] = [
         description: "The way in.",
         floor: { underlay: GRASS },
         walls: false,
+        doors: [0, 1, 2, 3],
         hotspots: [
             hotspot(
                 "centrepiece",
@@ -209,6 +215,7 @@ export const HOUSE_ROOM_KINDS: HouseRoomKind[] = [
         description: "Armchairs round a fireplace, and bookcases.",
         floor: { underlay: GRASS, overlay: PLANKS },
         walls: true,
+        doors: [1, 2, 3],
         hotspots: [
             hotspot("fireplace", "Fireplace", [1, 2], 4523, [at(5, 7, 1)], FIREPLACE_TIERS),
             hotspot(
@@ -216,7 +223,7 @@ export const HOUSE_ROOM_KINDS: HouseRoomKind[] = [
                 "Chairs",
                 [1, 1],
                 4515,
-                [at(4, 5), at(5, 5), at(6, 5)],
+                [at(4, 5, 2), at(5, 5, 2), at(6, 5, 2)],
                 [
                     ["Crude wooden chair", 6752],
                     ["Wooden chair", 6753],
@@ -232,7 +239,7 @@ export const HOUSE_ROOM_KINDS: HouseRoomKind[] = [
                 "Bookcases",
                 [1, 1],
                 4521,
-                [at(0, 6, 1), at(0, 1, 1)],
+                [at(0, 6), at(0, 1)],
                 [
                     ["Wooden bookcase", 6768],
                     ["Oak bookcase", 6769],
@@ -249,6 +256,7 @@ export const HOUSE_ROOM_KINDS: HouseRoomKind[] = [
         description: "A stove, a larder, a sink, a table and a barrel.",
         floor: { underlay: GRASS, overlay: FLAGSTONES },
         walls: true,
+        doors: [2, 3],
         hotspots: [
             hotspot(
                 "stove",
@@ -342,6 +350,7 @@ export const HOUSE_ROOM_KINDS: HouseRoomKind[] = [
         description: "A long table with benches round it, a fireplace and a bell-pull.",
         floor: { underlay: GRASS, overlay: PLANKS },
         walls: true,
+        doors: [1, 2, 3],
         hotspots: [
             hotspot(
                 "table",
@@ -381,7 +390,7 @@ export const HOUSE_ROOM_KINDS: HouseRoomKind[] = [
                 "Bell-pull",
                 [1, 1],
                 15304,
-                [at(7, 6)],
+                [at(7, 6, 1)],
                 [
                     ["Rope bell-pull", 13307],
                     ["Bell-pull", 13308],
@@ -410,6 +419,7 @@ export const HOUSE_ROOM_KINDS: HouseRoomKind[] = [
         description: "Open air for your pets: every pet you've found lives in one.",
         floor: { underlay: GRASS },
         walls: false,
+        doors: [0, 1, 2, 3],
         hotspots: [
             hotspot(
                 "pet_house",
@@ -474,13 +484,14 @@ export const HOUSE_ROOM_KINDS: HouseRoomKind[] = [
         description: "Wardrobes, cape racks, armour cases and chests to show off in.",
         floor: { underlay: GRASS, overlay: PLANKS },
         walls: true,
+        doors: [2],
         hotspots: [
             hotspot(
                 "magic_wardrobe",
                 "Magic wardrobe",
                 [1, 3],
                 18811,
-                [at(7, 5)],
+                [at(7, 5, 2)],
                 [
                     ["Oak wardrobe", 18784],
                     ["Carved oak wardrobe", 18786],
@@ -563,6 +574,7 @@ export const HOUSE_ROOM_KINDS: HouseRoomKind[] = [
         description: "Your finds on pedestals, mounted heads and fish, armour and a rune case.",
         floor: { underlay: GRASS, overlay: FLAGSTONES },
         walls: true,
+        doors: [0, 1, 2, 3],
         hotspots: [
             // Each shows one of the player's Collection log finds, the newest first. The trophy
             // hall's own: the cache's statue space, as OSRS has no display hotspot
@@ -674,7 +686,7 @@ export const HOUSE_ROOM_KINDS: HouseRoomKind[] = [
                 "Armour",
                 [1, 1],
                 15384,
-                [at(0, 6, 1)],
+                [at(0, 6)],
                 [
                     ["Mithril armour", 13491],
                     ["Adamant armour", 13492],
@@ -708,3 +720,14 @@ export const HOUSE_ROOM_KINDS: HouseRoomKind[] = [
         ],
     },
 ];
+
+// What hangs on a wall as a normal object (a mounted head, a bell-pull) blocks nothing, so it
+// can't wall off a corner
+const MOUNTED = new Set(["head_trophy", "fishing_trophy", "bell_pull"]);
+for (const kind of HOUSE_ROOM_KINDS) {
+    for (const hotspot of kind.hotspots) {
+        if (MOUNTED.has(hotspot.id)) {
+            hotspot.solid = false;
+        }
+    }
+}

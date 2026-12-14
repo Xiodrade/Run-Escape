@@ -4887,11 +4887,19 @@ function BossBar({ mapId, client }: { mapId: string; client: GameClient }): JSX.
     const objective = useHudNumber(client, (n) => n.objective);
     const house = useHudNumber(client, (n) => n.house);
     const houseDoor = useHudNumber(client, (n) => n.houseDoor);
+    const houseFind = useHudNumber(client, (n) => n.houseFind);
     if (houseDoor) {
         return <HouseDoorPrompt door={houseDoor} client={client} />;
     }
     if (house) {
         return <HousePrompt house={house} client={client} />;
+    }
+    if (houseFind) {
+        return (
+            <div className="ui-house-prompt">
+                <div>{houseFind}</div>
+            </div>
+        );
     }
     if (!boss) {
         if (raidRoom) {

@@ -322,6 +322,8 @@ export type HudNumbers = {
         y: number;
         rooms: { id: string; name: string; description: string; price: number; afford: boolean }[];
     };
+    // Out of build mode by a trophy pedestal: the name of the find on it
+    houseFind?: string;
     // Whether it's build mode, and whether it can be (the house's owner: not a co-op guest)
     houseBuild?: { on: boolean };
     // The Tombs' Apmeken room: the wave it's on, of how many, and whether it's still waiting for
