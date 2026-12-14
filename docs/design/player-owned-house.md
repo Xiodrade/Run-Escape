@@ -18,6 +18,10 @@ by tier with real Construction furniture. It gives no power: nothing in it chang
   doorway in the middle of each side (`DOORWAY`), so a new one can go on any free slot beside one
   the house has. The kinds, their prices and their hotspots are `scaperune/maps/houseRooms.ts`.
 - **Found pets live in the menageries**, a spot each (`petSpots`): none without one.
+- **Finds stand in the trophy halls**: each built pedestal shows one of the player's Collection
+  log finds, the newest first, pets left out (`getHouseDisplays`), as an item model turning on it
+  (`GameView.drawHouseDisplays`, its height the tier's `top`). Its item models are baked as the
+  player goes in (`GameAssets.loadObjs`); in co-op they're the host's (`GameStart.houseTrophies`).
 - Leaving goes back to the title, with no results screen and no run recorded.
 - **In co-op** the room's host can pick the house (it's last in the lobby's maps, `COOP_MAPS`).
   Everyone walks round the host's house, and only the host builds its furniture: a guest has no
@@ -93,19 +97,18 @@ Hotspot ids and tiers are the OSRS Wiki's, checked against the cache. Only norma
 so far: rugs (three floor pieces a tile), curtains, shelves and the quest hall's wall decorations
 (type 4, hung on a wall) need placing of their own.
 
-| Room         | Hotspots                                                                          |
-| ------------ | --------------------------------------------------------------------------------- |
-| Garden       | Centrepiece, big tree, tree, two big plants, two small plants                     |
-| Parlour      | Fireplace, chairs (3), bookcases (2)                                              |
-| Kitchen      | Stove, larder, sink, table, barrel                                                |
-| Dining room  | Table, benches (4), fireplace, bell-pull                                          |
-| Menagerie    | Pet house, pet feeder, scratching post, pet list; open air, pets' spots           |
-| Costume room | Magic wardrobe, cape rack, armour case, treasure chest, costume and toy box       |
-| Trophy hall  | Mounted head (crawling hand to the Hydra), mounted fish, armour stands, rune case |
+| Room         | Hotspots                                                                                                   |
+| ------------ | ---------------------------------------------------------------------------------------------------------- |
+| Garden       | Centrepiece, big tree, tree, two big plants, two small plants                                              |
+| Parlour      | Fireplace, chairs (3), bookcases (2)                                                                       |
+| Kitchen      | Stove, larder, sink, table, barrel                                                                         |
+| Dining room  | Table, benches (4), fireplace, bell-pull                                                                   |
+| Menagerie    | Pet house, pet feeder, scratching post, pet list; open air, pets' spots                                    |
+| Costume room | Magic wardrobe, cape rack, armour case, treasure chest, costume and toy box                                |
+| Trophy hall  | Pedestals for finds (4), mounted head (crawling hand to the Hydra), mounted fish, armour stands, rune case |
 
 ## 5. Later
 
-- The player's own finds on show: Collection log trophies on display stands in the trophy hall.
 - Rugs, curtains and wall decorations; furniture that does something (the costume room's wardrobe
   opening the Wardrobe, the garden's portal leaving the house).
 - Removing or moving a room.

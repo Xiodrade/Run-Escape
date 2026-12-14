@@ -1254,10 +1254,11 @@ version and how to run it.
     | Dining room  | 25,000  | A long table, benches, a fireplace, a bell-pull               |
     | Menagerie    | 50,000  | A pet house, a feeder, a scratching post, a pet list          |
     | Costume room | 75,000  | A magic wardrobe, a cape rack, cases, chests, a toy box       |
-    | Trophy hall  | 100,000 | Mounted heads and fish, armour stands, a rune case            |
+    | Trophy hall  | 100,000 | Pedestals for your finds, mounted heads and fish, armour      |
 
     A piece's tiers run from 2,500 coins for its first to 750,000 for its last, however many it
-    has. Every pet you've found lives in your menageries (the one following you stays with you).
+    has. Every pet you've found lives in your menageries (the one following you stays with you),
+    and your newest Collection log finds stand on the trophy halls' pedestals, turning slowly.
     It's for looks only: nothing in it changes a run, and a walk round it isn't one. A co-op room
     can pick it too: everyone walks round the host's house, the host builds its furniture, and the
     host's Leave house takes everyone back to the room. Rooms are added in your own house alone.

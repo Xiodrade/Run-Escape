@@ -16,6 +16,7 @@ import {
     turnedSize,
 } from "../scaperune/maps/playerHouse";
 import { PET_BY_ID, getFoundPets } from "./pets";
+import { TROPHY_BY_ID } from "./trophies";
 import { MapDef } from "./types";
 
 // The player-owned house (docs/design/player-owned-house.md): banked coins into rooms and their
@@ -295,6 +296,32 @@ export function withHouseRoom(
 ): HouseState | undefined {
     const next = cleanHouse({ ...house, rooms: [...house.rooms, { kind, x, y }] })!;
     return next.rooms.length > house.rooms.length ? next : undefined;
+}
+
+// What the house's built displays show (world tiles, a spot's middle, and the item's height
+// over the floor): a Collection log find each, the newest first, pets left out (they live in
+// the menagerie). found: a save's trophies, oldest first (a co-op host's could be anything).
+export function getHouseDisplays(
+    house: HouseState,
+    found: unknown,
+): { objId: number; x: number; y: number; top: number }[] {
+    const finds = (Array.isArray(found) ? [...new Set(found)] : []).reverse().flatMap((id) => {
+        const trophy = typeof id === "string" && !PET_BY_ID.has(id) && TROPHY_BY_ID.get(id);
+        return trophy ? [trophy.objId] : [];
+    });
+    const displays: { objId: number; x: number; y: number; top: number }[] = [];
+    for (const spot of eachSpot(house)) {
+        const top = spot.hotspot.tiers[getHouseTier(house, spot.key)]?.top;
+        if (top !== undefined && displays.length < finds.length) {
+            displays.push({
+                objId: finds[displays.length],
+                x: spot.x + spot.sizeX / 2,
+                y: spot.y + spot.sizeY / 2,
+                top,
+            });
+        }
+    }
+    return displays;
 }
 
 // The pets a save would have living in its house: every one it's found

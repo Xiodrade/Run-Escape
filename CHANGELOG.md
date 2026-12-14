@@ -10,7 +10,8 @@ the version in the corner).
 - Your own house, by Okaeri: a House tile on the title screen takes you into a garden and a
   parlour. Turn on build mode to see every furniture space, build there with your banked coins and
   upgrade a tier at a time, and add rooms through the doorways: a kitchen, a dining room, a
-  menagerie where every pet you've found lives, a costume room and a trophy hall. It's for looks
+  menagerie where every pet you've found lives, a costume room and a trophy hall with your newest
+  Collection log finds on pedestals. It's for looks
   only, and you can pick it in a co-op room to show your friends round while you build.
 
 ## 0.41.0 - 2026-12-10
