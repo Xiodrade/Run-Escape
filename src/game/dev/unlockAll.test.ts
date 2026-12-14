@@ -4,14 +4,7 @@ import { CHARACTERS } from "../content/characters";
 import { MAP_BY_ID } from "../content/maps";
 import { LOCKABLE_ITEM_BY_ID } from "../content/unlocks";
 import { NewerSaveError, SAVE_VERSION, createSave, isMapUnlocked } from "../core/save";
-import {
-    GOLD_BACKUP_KEY,
-    forgetKeptSave,
-    hasKeptSave,
-    keepSave,
-    keptSave,
-    unlockEverything,
-} from "./unlockAll";
+import { forgetKeptSave, hasKeptSave, keepSave, keptSave, unlockEverything } from "./unlockAll";
 
 describe("unlockEverything", () => {
     it("opens every map, adventurer and item, and leaves the save it was given as it was", () => {
@@ -63,19 +56,6 @@ describe("the save kept to put back", () => {
         forgetKeptSave();
         expect(hasKeptSave()).toBe(false);
         expect(keptSave("1.0.0")).toBeUndefined();
-    });
-
-    it("keeps Infinite gold's apart from Unlock everything's", () => {
-        const save = createSave();
-        save.coins = 5;
-        keepSave(save, "1.0.0", GOLD_BACKUP_KEY);
-        expect(hasKeptSave()).toBe(false);
-        expect(hasKeptSave(GOLD_BACKUP_KEY)).toBe(true);
-        expect(keptSave("1.0.0", GOLD_BACKUP_KEY)?.coins).toBe(5);
-        forgetKeptSave();
-        expect(hasKeptSave(GOLD_BACKUP_KEY)).toBe(true);
-        forgetKeptSave(GOLD_BACKUP_KEY);
-        expect(hasKeptSave(GOLD_BACKUP_KEY)).toBe(false);
     });
 
     it("comes back in this game's format when an older one kept it (another branch's)", () => {

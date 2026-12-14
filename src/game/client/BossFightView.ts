@@ -22,7 +22,7 @@ import {
     SurgeLane,
     WardPillars,
 } from "../core/entities";
-import { tl } from "../i18n";
+import { t, tl } from "../i18n";
 import {
     GameAssets,
     HINT_ARROW_SPRITE,
@@ -246,6 +246,8 @@ const GROUND_ARROW_REACH = 2.5;
 // top of what it marks in tiles, and how far it bobs in pixels
 const HINT_ARROW_SCALE = 1.2;
 const HINT_ARROW_GAP = 0.6;
+// How far over a brazier's foot its timer sits, in tiles: above its flames (drawBrazierTimers)
+const BRAZIER_TIMER_HEIGHT = 2.4;
 const HINT_ARROW_BOB = 10;
 // A boss's overhead prayer: drawn that much bigger, and this many tiles over its head
 export const OVERHEAD_SCALE = 1.5;
@@ -2412,6 +2414,7 @@ export class BossFightView {
         this.drawTotemArrows(overlay, sim, scale);
         this.drawOverheads(overlay, sim, alpha, scale);
         this.drawHintArrows(overlay, sim, alpha, now, scale, viewPose);
+        this.drawBrazierTimers(overlay, sim, now, scale);
         const boss = sim.shownBoss;
         const width = overlay.width;
         const height = overlay.height;
@@ -2669,6 +2672,66 @@ export class BossFightView {
         }
     }
 
+    // The Ice demon's braziers, while his storm's up: over each, the kindling in it and the seconds
+    // till it's out, on a bar cut a piece per kindling, red and blinking in its last few (a
+    // playtester couldn't tell which needed feeding)
+    private drawBrazierTimers(overlay: Overlay, sim: Sim, now: number, scale: number): void {
+        const puzzle = sim.raidPuzzle;
+        if (puzzle?.kind !== "ice_demon" || puzzle.done) {
+            return;
+        }
+        const { cold, def } = puzzle;
+        const ctx = overlay.ctx;
+        const burn = def.kindling.burn * TICKS_PER_SECOND;
+        const most = def.kindling.most * TICKS_PER_SECOND;
+        const low = def.cold.braziers.gutter * TICKS_PER_SECOND;
+        const barW = 60 * scale;
+        const barH = 7 * scale;
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.font = `${16 * scale}px "OSRS Bold", sans-serif`;
+        for (const brazier of cold.braziers) {
+            const p = overlay.project(
+                brazier.midX,
+                this.ground(sim, brazier.midX, brazier.midY) - BRAZIER_TIMER_HEIGHT,
+                brazier.midY,
+                this.a,
+            );
+            if (p.behind || p.x < -barW || p.x > overlay.width + barW || p.y < 0) {
+                continue;
+            }
+            const left = cold.isLit(brazier, sim.tick) ? brazier.litUntil - sim.tick : 0;
+            const label =
+                left > 0
+                    ? t("canvas.brazier", {
+                          kindling: Math.ceil(left / burn),
+                          seconds: Math.ceil(left / TICKS_PER_SECOND),
+                      })
+                    : t("canvas.brazier_out");
+            const dying = left > 0 && left <= low;
+            ctx.fillStyle = "#000";
+            ctx.fillText(label, p.x + scale, p.y - barH - 3 * scale + scale);
+            ctx.fillStyle = left <= 0 ? "#ff5040" : dying ? "#ff9a1f" : "#ffff00";
+            ctx.fillText(label, p.x, p.y - barH - 3 * scale);
+            const x = Math.round(p.x - barW / 2);
+            const y = Math.round(p.y - barH);
+            ctx.fillStyle = "#000";
+            ctx.fillRect(x - scale, y - scale, barW + 2 * scale, barH + 2 * scale);
+            ctx.fillStyle = "#400000";
+            ctx.fillRect(x, y, barW, barH);
+            if (left > 0 && !(dying && Math.floor(now / 250) % 2 === 1)) {
+                ctx.fillStyle = dying ? "#e01010" : "#ff9a1f";
+                ctx.fillRect(x, y, (barW * Math.min(left, most)) / most, barH);
+            }
+            // A notch for each kindling's worth
+            ctx.fillStyle = "#000";
+            for (let i = 1; i < most / burn; i++) {
+                ctx.fillRect(Math.round(x + (barW * i * burn) / most), y, scale, barH);
+            }
+        }
+        ctx.restore();
+    }
+
     // The game's hint arrow over whatever asks for one (EnemyDef.hintArrow),
     // bobbing as it does over an NPC you're pointed at, and from the screen's
     // edge when it's off it
@@ -2703,8 +2766,15 @@ export class BossFightView {
             ctx.drawImage(sprite, Math.round(p.x - w / 2), Math.round(p.y - h - bob), w, h);
             ctx.imageSmoothingEnabled = true;
         }
-        // The Tombs' Apmeken room: over the pillar or vent that needs fixing
-        const issue = sim.tombsIssue;
+        // The Tombs' Apmeken room: over the pillar or vent that needs fixing; a Chambers puzzle:
+        // over where it wants the hero next (Sim.puzzleHint)
+        const hint = sim.puzzleHint;
+        const issue =
+            sim.tombsIssue ??
+            (hint?.x !== undefined
+                ? // A brazier's high, over its timer (drawBrazierTimers)
+                  { x: hint.x, y: hint.y, kind: hint.kind === "brazier" ? "pillar" : "vent" }
+                : undefined);
         if (issue) {
             const top = this.ground(sim, issue.x, issue.y) - (issue.kind === "pillar" ? 3.2 : 1.6);
             const p = overlay.project(issue.x, top, issue.y, this.a);

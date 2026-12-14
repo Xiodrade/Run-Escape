@@ -6,13 +6,11 @@ import {
     exportSave,
     importSave,
 } from "../core/save";
-import { PLAYTEST } from "../playtest";
 
 // The build's cloud-save Worker (server/cloud-saves), if it has one
-// None on a playtest site, as nothing of its save may leave it (playtest.ts)
-export const CLOUD_SAVE_URL = PLAYTEST
-    ? undefined
-    : cloudSaveUrl(import.meta.env.VITE_CLOUD_SAVE_URL as string | undefined);
+export const CLOUD_SAVE_URL = cloudSaveUrl(
+    import.meta.env.VITE_CLOUD_SAVE_URL as string | undefined,
+);
 
 // The sync code and how far this device has synced, kept apart from the save so it never goes
 // out in an export. Never rename it, as with the save's own key.

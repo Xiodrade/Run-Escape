@@ -546,6 +546,19 @@ describe("pets in Card collection only runs", () => {
         expect(getRunPet({ ...found, cards: carded.cards }, true)).toBeUndefined();
     });
 
+    it("takes the Olmlet's forms along with the Metamorphic dust's card (review)", () => {
+        const carded = {
+            ...createSave(),
+            cards: { "trophy:metamorphic_dust": 1 },
+            cardsOnlyPet: "tektiny",
+        };
+        expect(hasPetCard(carded, "tektiny")).toBe(true);
+        expect(getRunPet(carded, true)).toBe("tektiny");
+        expect(getCardCaps(carded).has("trophy:metamorphic_dust")).toBe(true);
+        // Not the Olmlet himself, whose card is his own
+        expect(hasPetCard(carded, "olmlet")).toBe(false);
+    });
+
     it("lets a card pet follow and fight as the real one does", () => {
         expect(PET_BY_ID.get(butch)!.power).toBeDefined();
         const rows = Array.from({ length: 72 }, (_, y) =>

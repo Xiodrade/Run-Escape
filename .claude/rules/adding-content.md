@@ -443,7 +443,9 @@ it's solved, and the room clears as any other; one with no boss (the Jewelled cr
 soon as it's solved (the Tightrope, once its keystone's brought). A new kind goes in
 `RaidPuzzleDef`, with its state on `Sim.raidPuzzle` (by its `kind`), its start and step from
 `Sim.startRaidPuzzle` and `stepRaidPuzzle`, and its steps for the bot in `scripts/game/coxBot.ts`.
-A mistake in one emits `raidPuzzleMistake`, for a `cleanPuzzle` Combat Achievement. A rule just
+A mistake in one emits `raidPuzzleMistake`, for a `cleanPuzzle` Combat Achievement. What it wants
+of the hero now goes in `Sim.puzzleHint` (a kind, said at the top of the screen as
+`ui.raid.hint.<kind>`, and a spot for the hint arrow), or a playtester's left guessing. A rule just
 for the room (the Ice demon's cold) is added as it starts and taken away after, as an invader's
 pocket is. Scenery the puzzle changes (the Tightrope's keystone, Thieving's chests) is left out of
 the room's cut (`chambersOfXeric.ts`) and drawn by `GameView` from the puzzle's state, its locs
@@ -466,7 +468,8 @@ hits there: Tekton's anvil), hold a hit at an ordeal's next share till it's begu
 (`BossOrdealDef.held`: the Muttadile's clutch, the mystics' curse), come up as
 another once its partner's dead (`enrage.partner.into`: the big Muttadile out of her pool), or call
 a summon up at a spot of its own (`summonsAt` `at`). `EnemyDef.upClose` keeps a boss to blows from
-close by (the Guardians), `regrows` brings an enemy back once on Challenge Mode, `hardProtects` is
+close by (the Guardians), `regrows` brings an enemy back once on Challenge Mode, `weakTo` takes more from some weapons (fire
+on the Ice demon), `hardProtects` is
 a prayer for hard mode alone (Challenge Mode's resistances, `CM_RESISTS`), and a lunge with
 `line.rocks` is stunned by a rock `leavesCover` left in its way, as by a pillar.
 

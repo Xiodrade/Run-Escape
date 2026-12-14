@@ -72,9 +72,6 @@ jobs:
                   VITE_COOP_URL: ${{ vars.COOP_URL }}
                   VITE_RUN_ANALYTICS_URL: ${{ vars.RUN_ANALYTICS_URL }}
                   VITE_CLOUD_SAVE_URL: ${{ vars.CLOUD_SAVE_URL }}
-                  # A fork's playtest site (a PLAYTEST variable of 1): the whole dev menu, and no
-                  # export or cloud save, so nothing leaves it (src/game/playtest.ts)
-                  VITE_PLAYTEST: ${{ vars.PLAYTEST }}
 
             # The release's unit reads, so only the units whose inputs changed load from the full
             # cache. Only units.json, as in the release: the slim cache is always loaded again and

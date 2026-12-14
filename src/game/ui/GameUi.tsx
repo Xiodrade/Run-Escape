@@ -25,6 +25,7 @@ import { FRAME_RATES, FrameRate } from "../client/DisplaySettings";
 import type { GameClient } from "../client/GameClient";
 import { padLabel } from "../client/GamePad";
 import {
+    BossGroupView,
     BuffView,
     CombatTrackView,
     CombatView,
@@ -156,7 +157,6 @@ import {
     isMapUnlocked,
 } from "../core/save";
 import { dateLocale, fmtNum, getLang, list, t, tl, tp, tr, useLang } from "../i18n";
-import { DEV_TOOLS, PLAYTEST } from "../playtest";
 import { MAX_CAMERA_DISTANCE, MIN_CAMERA_DISTANCE } from "../render/CameraRig";
 import { MapGeneratorButton } from "../scaperune/MapGeneratorScreen";
 import { AbilityButton, KitButtons } from "./AbilityButton";
@@ -902,20 +902,15 @@ function SaveSetting({ ui, client }: ScreenProps): JSX.Element {
                 </>
             }
         >
-            {PLAYTEST ? (
-                // Nothing of a playtest's save leaves the site (playtest.ts)
-                <span className="ui-setting-note">{t("settings.save.export_off")}</span>
-            ) : (
-                <button
-                    className="ui-button ui-button-small"
-                    onClick={(e) => {
-                        client.exportSave();
-                        releaseFocus(e);
-                    }}
-                >
-                    {t("settings.save.export")}
-                </button>
-            )}
+            <button
+                className="ui-button ui-button-small"
+                onClick={(e) => {
+                    client.exportSave();
+                    releaseFocus(e);
+                }}
+            >
+                {t("settings.save.export")}
+            </button>
             <button
                 className="ui-button ui-button-small"
                 disabled={ui.saveBlock !== undefined}
@@ -1350,12 +1345,6 @@ function TitleScreen({ ui, client }: ScreenProps): JSX.Element {
                 <button className="ui-version" onClick={() => setChangelogOpen(true)}>
                     {t("ui.title.whats_new", { version: GAME_VERSION })}
                 </button>
-                {/* The dev menu (F9) for a touch screen too: the playtest site's testers on phones */}
-                {DEV_TOOLS && (
-                    <button className="ui-version" onClick={() => client.toggleDevMenu()}>
-                        Dev tools
-                    </button>
-                )}
                 <TitleLanguageMenu />
                 <CloudSaveButton
                     cloud={ui.cloud}
@@ -1931,13 +1920,19 @@ function RaidObjective({
                 bossIn <= 60 ? "ui-raid-objective ui-raid-objective-soon" : "ui-raid-objective"
             }
         >
-            <div>{t("ui.raid.survive_waves", { boss, time: formatTime(Math.ceil(bossIn)) })}</div>
-            {room.portal && (
+            <div>
+                {room.hall
+                    ? t("ui.raid.survive_hall", { time: formatTime(Math.ceil(bossIn)) })
+                    : t("ui.raid.survive_waves", { boss, time: formatTime(Math.ceil(bossIn)) })}
+            </div>
+            {room.portal && !room.hall && (
                 <div className="ui-raid-objective-hint">{t("ui.raid.portal_hint", { boss })}</div>
             )}
             {room.first && room.number === 1 && (
                 <div className="ui-raid-objective-hint">
-                    {t("ui.raid.first_room_hint", { count: room.count })}
+                    {room.hall
+                        ? t("ui.raid.first_hall_hint")
+                        : t("ui.raid.first_room_hint", { count: room.count })}
                 </div>
             )}
         </div>
@@ -4236,14 +4231,6 @@ const Hud = memo(function Hud({
                     )}
                     {/* The dev server's testing buttons: a build drops them whole */}
                     {import.meta.env.DEV && <DevGodButton client={client} />}
-                    {DEV_TOOLS && isCoarsePointer && (
-                        <button
-                            className="ui-button ui-button-small"
-                            onClick={() => client.toggleDevMenu()}
-                        >
-                            Dev tools
-                        </button>
-                    )}
                     {import.meta.env.DEV && <DevWardensButton client={client} />}
                     {/* With the column's other toggles; a phone's layout puts it by the timer */}
                     {isCoarsePointer && <CameraZoomSlider client={client} disabled={disabled} />}
@@ -4888,6 +4875,7 @@ function BossBar({ mapId, client }: { mapId: string; client: GameClient }): JSX.
     const house = useHudNumber(client, (n) => n.house);
     const houseDoor = useHudNumber(client, (n) => n.houseDoor);
     const houseFind = useHudNumber(client, (n) => n.houseFind);
+    const puzzle = useHudNumber(client, (n) => n.puzzleHint);
     if (houseDoor) {
         return <HouseDoorPrompt door={houseDoor} client={client} />;
     }
@@ -4902,6 +4890,13 @@ function BossBar({ mapId, client }: { mapId: string; client: GameClient }): JSX.
         );
     }
     if (!boss) {
+        if (puzzle) {
+            return (
+                <div className="ui-raid-objective">
+                    <PuzzleHintText hint={puzzle} />
+                </div>
+            );
+        }
         if (raidRoom) {
             return raidRoom.waves && bossIn !== undefined ? (
                 <RaidObjective room={raidRoom} bossIn={bossIn} />
@@ -4921,6 +4916,9 @@ function BossBar({ mapId, client }: { mapId: string; client: GameClient }): JSX.
                 })}
             </div>
         ) : null;
+    }
+    if (boss.group) {
+        return <BossGroup group={boss.group} />;
     }
     return (
         <div className="ui-boss">
@@ -5004,6 +5002,64 @@ function BossBar({ mapId, client }: { mapId: string; client: GameClient }): JSX.
                             })}
                         </span>
                     )}
+                </div>
+            )}
+            {/* Frozen over again (the Ice demon's refreeze): what to do, under his bar */}
+            {puzzle && (
+                <div className="ui-boss-status">
+                    <PuzzleHintText hint={puzzle} />
+                </div>
+            )}
+        </div>
+    );
+}
+
+// What a Chambers puzzle wants of you now (Sim.puzzleHint): its spot has the hint arrow over it
+function PuzzleHintText({ hint }: { hint: NonNullable<HudNumbers["puzzleHint"]> }): JSX.Element {
+    return (
+        <>
+            {t(`ui.raid.hint.${hint.kind}`, {
+                colour: hint.colour ? t(`ui.raid.crab.${hint.colour}`) : "",
+            })}
+        </>
+    );
+}
+
+// A raid room's bosses (getRaidBossGroup): its phase, a bar for each, and which can't be hurt yet
+function BossGroup({ group }: { group: BossGroupView }): JSX.Element {
+    return (
+        <div className="ui-boss">
+            <div className="ui-boss-name">
+                {tl(group.title)}
+                {group.phase && (
+                    <>
+                        {" "}
+                        <span key={group.phase.phase} className="ui-boss-phase ui-boss-phase-new">
+                            {t("ui.hud.boss_phase", group.phase)}
+                        </span>
+                    </>
+                )}
+            </div>
+            <div className="ui-boss-row">
+                {group.bars.map((bar, i) => (
+                    <div key={i} className={"ui-boss-one" + (bar.down ? " ui-boss-one-down" : "")}>
+                        <div className="ui-boss-one-name">{tl(bar.name)}</div>
+                        <div className="ui-boss-bar ui-boss-one-bar">
+                            <div
+                                className={
+                                    bar.shielded
+                                        ? "ui-boss-fill ui-boss-fill-shield"
+                                        : "ui-boss-fill"
+                                }
+                                style={{ transform: `scaleX(${bar.fraction})` }}
+                            />
+                        </div>
+                    </div>
+                ))}
+            </div>
+            {group.waiting && (
+                <div className="ui-boss-status">
+                    {t("ui.hud.boss_waiting", { name: tl(group.waiting) })}
                 </div>
             )}
         </div>

@@ -6,7 +6,7 @@ import { StatPair, StatText } from "../content/stats";
 import { CrabColour, GearSlot, StatKey } from "../content/types";
 import { WeaponStatLine } from "../content/weaponStats";
 import { ChestAction } from "../core/Loot";
-import { RunResult, ScabarasPuzzleState } from "../core/Sim";
+import { PuzzleHint, RunResult, ScabarasPuzzleState } from "../core/Sim";
 import type { GauntletRun } from "../core/gauntlet";
 import {
     GauntletRewards,
@@ -307,6 +307,8 @@ export type HudNumbers = {
         waves: boolean;
         portal: boolean;
         first: boolean;
+        // A hall that's only waves, with no boss to come (the Chambers' scavengers)
+        hall: boolean;
     };
     // What the map wants of the players now (MapDef.objectives), and how many of its lairs are
     // beaten
@@ -348,6 +350,9 @@ export type HudNumbers = {
     tombsCrondis?: { water: number; growth: number; goal: number };
     // The Chambers' Ice demon room: your kindling, and how much of the storm's gone (of 100)
     iceDemon?: { kindling: number; carry: number; melted: number };
+    // What a Chambers puzzle wants of you now (Sim.puzzleHint), said at the top of the screen as
+    // long as it's so, its spot under the game's hint arrow
+    puzzleHint?: { kind: PuzzleHint["kind"]; colour?: CrabColour };
     // The Chambers' crabs room: the crystals lit, and the colour of orb the next one wants
     crabs?: { lit: number; total: number; wants?: CrabColour };
     // The Chambers' Tightrope: whether you've the keystone, or someone has
@@ -521,6 +526,18 @@ export type BossView = {
         curseAttacks?: number;
         parasiteSeconds?: number;
     };
+    // A raid room of several bosses, or in phases (getRaidBossGroup), shown in place of the bar
+    group?: BossGroupView;
+};
+
+// A raid room's bosses (getRaidBossGroup): its name, its phase where it has them (the Great Olm's
+// claws then his head, the Muttadiles), a bar for each boss, one that's down kept empty, and the
+// name of one that can't be hurt yet while others stand (the Olm's head, the big Muttadile)
+export type BossGroupView = {
+    title: string;
+    phase?: { phase: number; phases: number };
+    bars: { name: string; fraction: number; shielded: boolean; down: boolean }[];
+    waiting?: string;
 };
 
 export type BossKillView = { name: string; seconds: number };

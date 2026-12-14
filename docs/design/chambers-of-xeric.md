@@ -155,7 +155,9 @@ Ours:
   he's at the anvil (counted whole, past the share's floor) and the repair's broken off: he comes
   back unhealed and not enraged, stunned 2 seconds with his guard down for 3. Left alone, he heals
   and comes back enraged. Without it a strong build parked him at the share and waited out 8
-  seconds of sparks.
+  seconds of sparks. A stay heals and breaks off through its own windups too (`stepRetreat`'s
+  `winding`): only a new stay waits for a windup to land, and so does a stay's time running out.
+  Before, his sparks' windups paused it, and he healed about a third of what `heal` says.
 - **Anvil sparks**: ground marks on each player, twice, at the anvil.
 - **Enraged**: the red look (7543), quicker swings, a wider cleave.
 - **Borrowed, from Coenus (Beneath Cursed Sands): his guard drops on a miss.** OSRS players
@@ -490,6 +492,31 @@ as he is) swirls where he'll rise (`IceDemonPuzzleDef.stormLocId`, drawn by
 then) the storm comes back, every brazier out, and he can't be hurt till 10 more seconds of all
 four lit have melted him (`Sim.stepRefreeze`, the puzzle's own step running again, him throwing
 snow meanwhile). The storm's drawn round him where he stands. The bot plays it as the puzzle.
+
+**Fire** (`EnemyDef.weakTo`): the Fire spells and the Flames of Zamorak do twice their damage to
+him, as fire's his weakness in OSRS. A playtester expected it.
+
+**Telling the player** (a playtest: "I had no idea I was supposed to go get it"). Each brazier's
+kindling and seconds left are drawn over it while the storm's up, on a bar cut a piece a kindling
+and red in its last seconds (`BossFightView.drawBrazierTimers`).
+
+### The puzzles' hints
+
+Every puzzle room says what it wants of you now at the top of the screen for as long as it's so,
+and the game's hint arrow is over where (`Sim.puzzleHint`, the HUD's `puzzleHint`): the nearest
+sapling, or with kindling the brazier out soonest; the crab the next orb turns off, with the colour
+to hold it at (its crystal's); a chest showing grubs, or with grubs the trough. The crabs' flashing
+notice alone left a playtester lost. The Tightrope's keystone already says it in the HUD.
+
+### Several bosses' bars
+
+A raid room of several bosses (the shamans, Vanguards, Guardians, mystics), or in phases, shows a
+bar for each in place of the one (`client/bossGroup.ts`, `getRaidBossGroup`), side by side under
+the room's name, a downed one kept empty and one that can't be hurt yet in the shield's blue with a
+line saying so. The Great Olm counts his phases (his claws', then his head's) and the Muttadiles
+theirs (the small one, then the big one up out of the pool). A playtester killed the Olm's claws
+three times with no idea how far through he was, and fought the small Muttadile while the bar
+shown, the big one's, never moved.
 
 ### The Tightrope
 

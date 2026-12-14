@@ -199,15 +199,23 @@ export function isCardRunBlocked(
     );
 }
 
-// A trophy card that's a pet's
+// The card that takes a pet along: its trophy's, or for another pet's look the trophy that
+// brings it (the Olmlet's forms, all five with the Metamorphic dust's)
+export function petCardId(petId: string): string {
+    return `trophy:${PET_BY_ID.get(petId)?.look?.trophy ?? petId}`;
+}
+
+const PET_CARD_IDS = new Set([...PET_BY_ID.keys()].map(petCardId));
+
+// A trophy card that takes a pet along
 function isPetCard(card: CardDef): boolean {
-    return card.kind === "trophy" && PET_BY_ID.has(card.id.slice("trophy:".length));
+    return card.kind === "trophy" && PET_CARD_IDS.has(card.id);
 }
 
 // Whether a pet's card is owned (any version): what taking it along in a Card collection only run
 // takes, in place of having found it
 export function hasPetCard(save: SaveData, petId: string): boolean {
-    const card = CARD_BY_ID.get(`trophy:${petId}`);
+    const card = CARD_BY_ID.get(petCardId(petId));
     return PET_BY_ID.has(petId) && card !== undefined && getBestVersion(save, card) !== undefined;
 }
 

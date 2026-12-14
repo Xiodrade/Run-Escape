@@ -1638,6 +1638,11 @@ export type ThievingRoom = {
     up: boolean;
 };
 type RaidPuzzleRoom = IceDemonRoom | CrabsRoom | TightropeRoom | ThievingRoom;
+// Sim.puzzleHint: where a raid puzzle wants the hero next (no spot: "chests", any of them)
+export type PuzzleHint =
+    | { kind: "sapling" | "brazier" | "trough" | "chest"; x: number; y: number }
+    | { kind: "crab"; x: number; y: number; colour: CrabColour }
+    | { kind: "chests"; x?: undefined; y?: undefined };
 
 export type CrondisRoom = {
     palmUid: number;
@@ -15488,11 +15493,16 @@ export class Sim {
               };
         const path: CrabsPath = { tiles: [], end: "out" };
         for (;;) {
+            // Run out on this tile, as stepCrabsOrb has it, before it can turn or light anything
+            if (orb.tiles >= def.life) {
+                path.tiles.push({ x: orb.x + 0.5, y: orb.y + 0.5, colour: orb.colour });
+                return path;
+            }
             const turn = this.crabsOrbTurn(puzzle, orb, lit);
             path.crab ??= turn.crab;
             path.tiles.push({ x: orb.x + 0.5, y: orb.y + 0.5, colour: orb.colour });
-            if (turn.end || orb.tiles >= def.life) {
-                path.end = turn.end ?? "out";
+            if (turn.end) {
+                path.end = turn.end;
                 path.crystal = turn.crystal;
                 return path;
             }
@@ -15840,6 +15850,74 @@ export class Sim {
             fed: puzzle.fed,
             goal: puzzle.goal,
         };
+    }
+
+    // Where a raid puzzle wants the current hero next, for the hint arrow and the HUD's line (a
+    // playtester missed what to do in each): the Ice demon's nearest sapling, or with kindling
+    // the brazier lowest on it; Thieving's trough with grubs in hand, or a chest showing grubs;
+    // the crab the next orb turns off, and the colour to hold it at. Read only.
+    get puzzleHint(): PuzzleHint | undefined {
+        const puzzle = this.raidPuzzle;
+        if (!puzzle || puzzle.done) {
+            return undefined;
+        }
+        const { x, y } = this.player;
+        const nearest = <T extends { x: number; y: number }>(spots: T[]): T | undefined => {
+            let best: T | undefined;
+            let bestD = Infinity;
+            for (const spot of spots) {
+                const d = fm.hypot(spot.x - x, spot.y - y);
+                if (d < bestD) {
+                    best = spot;
+                    bestD = d;
+                }
+            }
+            return best;
+        };
+        switch (puzzle.kind) {
+            case "ice_demon": {
+                if ((puzzle.kindling[this.hero.index] ?? 0) === 0) {
+                    const sapling = nearest(puzzle.def.saplings);
+                    return sapling && { kind: "sapling", x: sapling.x, y: sapling.y };
+                }
+                // The one out soonest, the nearest of those
+                const tick = this.tick;
+                const left = (b: { litUntil: number }) => Math.max(0, b.litUntil - tick);
+                const lowest = Math.min(...puzzle.cold.braziers.map(left));
+                const brazier = nearest(
+                    puzzle.cold.braziers
+                        .filter((b) => left(b) === lowest)
+                        .map((b) => ({ x: b.midX, y: b.midY })),
+                );
+                return brazier && { kind: "brazier", ...brazier };
+            }
+            case "thieving": {
+                if ((puzzle.grubs[this.hero.index] ?? 0) > 0) {
+                    const { trough } = puzzle.def;
+                    return { kind: "trough", x: trough.x, y: trough.y };
+                }
+                const chest = nearest(
+                    puzzle.def.chests.filter((_, i) => {
+                        const chest = puzzle.chests[i];
+                        return chest.open && chest.holds === "grubs" && chest.grubs > 0;
+                    }),
+                );
+                return chest ? { kind: "chest", x: chest.x, y: chest.y } : { kind: "chests" };
+            }
+            case "crabs": {
+                // The orb turns right off a crab whatever its colour, so the crystal at the end
+                // of its way is the one whose colour the crab's to be held at
+                const path = this.crabsNextPath;
+                const crab = path?.crab === undefined ? undefined : puzzle.crabs[path.crab];
+                if (!crab || crab.lit || path?.crystal === undefined) {
+                    return undefined;
+                }
+                const colour = puzzle.def.crystals[path.crystal].wants;
+                return { kind: "crab", x: crab.x, y: crab.y, colour };
+            }
+            default:
+                return undefined;
+        }
     }
 
     // The Tightrope for the HUD: whether you've the keystone, someone has, or it's still across
@@ -20528,13 +20606,17 @@ export class Sim {
                 });
                 e.bossState!.burrowSpot = nearest;
             }
-            state.nextBurrow = this.tick + this.burrowGap(burrows);
+            // On them all, so the next to lead keeps the time if this one dies first
+            const first = this.tick + this.burrowGap(burrows);
+            for (const e of group) {
+                e.bossState!.nextBurrow = first;
+            }
         }
         const balance = enemy.def.boss!.balance;
         if (balance) {
             this.stepBalance(group, balance);
         }
-        if (this.tick < state.nextBurrow) {
+        if (this.tick < state.nextBurrow!) {
             return false;
         }
         // All of them, each round to another of the spots, the same way, so none come up together
@@ -20688,11 +20770,20 @@ export class Sim {
     }
 
     // BossDef.retreat: true while it's going back or there, and so doing nothing else of its own
-    private stepRetreat(enemy: Enemy, retreat: NonNullable<BossDef["retreat"]>): boolean {
+    // While an attack winds up (`winding`) a stay only heals and breaks off: nothing new starts,
+    // and its time running out waits for the windup to land
+    private stepRetreat(
+        enemy: Enemy,
+        retreat: NonNullable<BossDef["retreat"]>,
+        winding: boolean,
+    ): boolean {
         const state = enemy.bossState!;
         const at = state.retreat;
         const attacks = enemy.def.boss!.attacks;
         if (!at) {
+            if (winding) {
+                return false;
+            }
             // What it opens the fight with (Vasa's teleport)
             if (retreat.then && state.retreatAttacks === undefined) {
                 state.retreatAttacks = 0;
@@ -20747,6 +20838,9 @@ export class Sim {
         const summon = retreat.summon;
         // What it's gone to killed on its way or while it's there: no more of it
         const gone = at.to !== undefined && !this.enemies.some((e) => e.uid === at.to && !e.dead);
+        if (at.until === undefined && winding) {
+            return false;
+        }
         if (at.until === undefined && !gone) {
             // There: it sets to work
             at.until = this.tick + secondsToTicks(retreat.seconds);
@@ -20786,7 +20880,7 @@ export class Sim {
         const cracked = breakable !== undefined && (at.taken ?? 0) >= enemy.maxHp * breakable.share;
         // Its crystals broken, or what it went to: it's done, unhealed
         const broken = (summon !== undefined && standing!.length === 0) || gone || cracked;
-        if (this.tick >= at.until! || broken) {
+        if ((this.tick >= at.until! && !winding) || broken) {
             state.retreat = undefined;
             this.retreatSharesSeen(enemy, retreat, at.shares);
             if (summon) {
@@ -20833,6 +20927,9 @@ export class Sim {
                 enemy.maxHp,
                 enemy.hp + (enemy.maxHp * retreat.heal) / TICKS_PER_SECOND,
             );
+        }
+        if (winding) {
+            return false;
         }
         if (this.tick >= at.nextAttack) {
             at.nextAttack = this.tick + secondsToTicks(retreat.interval);
@@ -21087,8 +21184,9 @@ export class Sim {
         if (def.naps && !state.windup && this.stepNap(enemy, def.naps)) {
             return;
         }
-        // Not off to it through an ordeal (the big Muttadile's clutch, below her eating share)
-        if (def.retreat && !state.windup && !state.ordeal && this.stepRetreat(enemy, def.retreat)) {
+        // Not off to it through an ordeal (the big Muttadile's clutch, below her eating share).
+        // A stay under way heals and breaks off through its own windups too
+        if (def.retreat && !state.ordeal && this.stepRetreat(enemy, def.retreat, !!state.windup)) {
             return;
         }
         this.stepColours(enemy);
@@ -28190,9 +28288,6 @@ export class Sim {
             this.showBlocked(enemy);
             return 0;
         }
-        if (this.olm) {
-            this.clenchOlm(enemy, baseDamage);
-        }
         // Out of reach in the other world (EnemyDef.hurtIn: the Awakened Whisperer, in the realm)
         if (enemy.def.hurtIn !== undefined && this.layer !== enemy.def.hurtIn) {
             this.showBlocked(enemy);
@@ -28295,7 +28390,14 @@ export class Sim {
                 upClose.reach
                 ? upClose.share
                 : 1;
-        const prayed = this.prayedAgainst(enemy) * guard * offColour * opened * pact * lifted * far;
+        // A weapon it's weak to (EnemyDef.weakTo: fire on the Ice demon)
+        const weakTo = enemy.def.weakTo;
+        const weak =
+            weakTo && !poison && weakTo.weapons.some((id) => this.damageSource === `weapon:${id}`)
+                ? weakTo.damage
+                : 1;
+        const prayed =
+            this.prayedAgainst(enemy) * guard * offColour * opened * pact * lifted * far * weak;
         // Damage that ignores the damage bonus (mightScale 0: the nuke's share
         // of a boss's hitpoints, a ruby bolt's) ignores this one too
         const bossMight = enemy.boss && mightScale > 0 ? this.stats.bossMight : 0;
@@ -28401,6 +28503,10 @@ export class Sim {
             enemy.hp -= damage;
         }
         enemy.flash = 5;
+        // What the hit really took, every scale in (OlmDef.clench)
+        if (this.olm) {
+            this.clenchOlm(enemy, shown);
+        }
         // Hit while it's at its retreat's spot, what it took counted whole (BossDef.retreat breakable)
         const away = enemy.bossState?.retreat;
         const repair = enemy.def.boss?.retreat?.breakable;

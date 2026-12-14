@@ -22,7 +22,12 @@ the version in the corner).
   of its own), the Twisted ancestral look and the Enhanced dark relic (7 levels).
 - A raid's chest shows your chance of a unique on Challenge Mode too, and says so when there's
   nothing left in it you haven't found.
-
+- The Chambers of Xeric's rooms of several bosses show a bar for each, and the Great Olm and the
+  Muttadiles say which phase you're on and who can't be hurt yet.
+- The Chambers of Xeric's puzzles keep what to do at the top of the screen and point to it with
+  the hint arrow: the sapling or brazier, the crab to hold and its colour, the chest or trough.
+  The Ice demon's braziers show how much kindling each holds and how long it has left.
+- Fire spells hit the Ice demon twice as hard, as in OSRS.
 - Your own house, by Okaeri: a House tile on the title screen takes you into a garden and a
   parlour. Turn on build mode to see every furniture space, build there with your banked coins and
   upgrade a tier at a time, and add rooms through the doorways: a kitchen, a dining room, a

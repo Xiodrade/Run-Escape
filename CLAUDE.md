@@ -189,6 +189,7 @@ go stale. Add anything that cost you time to work out.
 | Raids: rooms, points, chests, teleporters, expert      | `src/game/content/raids.ts`                                            |
 | The Chambers of Xeric: its rooms, bosses and design    | `content/chambers.ts`, `chambersOfXeric.ts`, `chambers-of-xeric.md`    |
 | A raid room's puzzle (the Ice demon, Thieving), bot    | `RaidRoomDef.puzzle`, `Sim.stepRaidPuzzle`, `scripts/game/coxBot.ts`   |
+| A raid room's bars for each boss, a puzzle's HUD hint  | `client/bossGroup.ts`, `Sim.puzzleHint`, `drawHintArrows`              |
 | The Theatre of Blood's bosses                          | `src/game/content/theatre.ts`                                          |
 | The Tombs of Amascut (a raid, behind its quest)        | `docs/design/tombs-of-amascut.md`, `content/invocations.ts`            |
 | The Tombs' bot, and its sim of puzzle rooms and bosses | `scripts/game/tombsBot.ts`, `scripts/game/simulate-tombs.ts`           |
@@ -432,9 +433,9 @@ desktop build.
   its window never shows (nothing in a run's tick asks for it).
 - `?autostart=wizard` starts a run right away, `?stress=300` adds goblins, and F3 shows collision.
 - F9 opens the dev menu (stuck monsters view, speed, god mode, auto play, auto picker, raid
-  room, sim hotspots, unlock everything), as does its Dev tools button, for phones. It's never in
-  a build: add tools to it, never behind a URL flag, and run `scripts/dev/check-dev-leaks.ts`
-  after `bun run build`. See The dev menu in `docs/DEVELOPMENT.md`.
+  room, sim hotspots, unlock everything). It's never in a build: add tools to it, never behind a
+  URL flag, and run `scripts/dev/check-dev-leaks.ts` after `bun run build`. See The dev menu in
+  `docs/DEVELOPMENT.md`.
 - `?devtools` shows the Tombs of Amascut's testing buttons (god mode, skip to boss, straight to
   any boss or the Wardens), a boss fight's Next phase (`Sim.devNextPhase`: Ocellus a phase at a
   time), a map of places' Next place (`Sim.moveToPlace`), a floor piece's drop, a prop's poses,

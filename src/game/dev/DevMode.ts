@@ -17,15 +17,7 @@ import { DevMenu } from "./devMenu";
 import { Hotspot, SimHotspots } from "./simHotspots";
 import { StuckView, drawLines } from "./stuckView";
 import { StuckWatch, summarise } from "./stuckWatch";
-import {
-    GOLD_BACKUP_KEY,
-    INFINITE_GOLD,
-    forgetKeptSave,
-    hasKeptSave,
-    keepSave,
-    keptSave,
-    unlockEverything,
-} from "./unlockAll";
+import { forgetKeptSave, hasKeptSave, keepSave, keptSave, unlockEverything } from "./unlockAll";
 
 // What the tools need of the game, and nothing more
 export type DevHost = {
@@ -152,48 +144,26 @@ export class DevMode {
     }
 
     setUnlocked(on: boolean): void {
-        this.keepWhile(on, this.unlocked, undefined, unlockEverything);
-    }
-
-    // Infinite gold is on while its save's kept to go back to, as Unlock everything's is
-    get infiniteGold(): boolean {
-        return hasKeptSave(GOLD_BACKUP_KEY);
-    }
-
-    setInfiniteGold(on: boolean): void {
-        this.keepWhile(on, this.infiniteGold, GOLD_BACKUP_KEY, (save) => ({
-            ...save,
-            coins: INFINITE_GOLD,
-        }));
-    }
-
-    // On: the save's kept (under key) and changed; off: the kept one's put back
-    private keepWhile(
-        on: boolean,
-        wasOn: boolean,
-        key: string | undefined,
-        change: (save: SaveData) => SaveData,
-    ): void {
         const version = this.host.gameVersion();
-        if (on && !wasOn) {
+        if (on && !this.unlocked) {
             const save = this.host.save();
-            keepSave(save, version, key);
-            this.host.setSave(change(save));
+            keepSave(save, version);
+            this.host.setSave(unlockEverything(save));
         } else if (!on) {
             let kept: SaveData | undefined;
             try {
-                kept = keptSave(version, key);
+                kept = keptSave(version);
             } catch (error) {
                 if (!(error instanceof NewerSaveError)) {
                     throw error;
                 }
                 // Kept by a newer game (another branch's): it stays on, to put back from there
-                console.warn("Dev menu: the kept save is from a newer game", error);
+                console.warn("Unlock everything: the kept save is from a newer game", error);
                 return;
             }
             if (kept) {
                 this.host.setSave(kept);
-                forgetKeptSave(key);
+                forgetKeptSave();
             }
         }
     }

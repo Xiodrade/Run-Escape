@@ -886,7 +886,7 @@ version and how to run it.
   Ice demon on the first floor; the Vanguards and Vespula with Thieving or the Tightrope on the
   second; two of the Guardians, Vasa Nistirio, the Skeletal mystics and the Muttadiles on the
   third. The puzzles: bounce the crabs' orbs into the crystals of their colour, cut kindling and
-  light braziers to melt the Ice demon out, feed the corrupted scavenger grubs from the chests, and
+  light braziers to melt the Ice demon out (fire spells hit him twice as hard), feed the corrupted scavenger grubs from the chests, and
   cross the Tightrope between the guards' volleys to bring back the keystone. The Olm rises on one
   side of his chamber with both claws, sinks to the other side each time they fall, and after the
   third time fights with his head alone.

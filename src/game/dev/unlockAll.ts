@@ -10,10 +10,6 @@ import { type SaveData, exportSave, importSave } from "../core/save";
 
 // Not a rune-survivors-* key: the game's own keys are for saves, and this is the dev server's
 export const BACKUP_KEY = "run-escape-dev-unlock-backup";
-// Infinite gold's, kept apart from it
-export const GOLD_BACKUP_KEY = "run-escape-dev-gold-backup";
-// What Infinite gold sets a save's coins to: more than the shops can take
-export const INFINITE_GOLD = 1_000_000_000;
 
 export function unlockEverything(save: SaveData): SaveData {
     const unlocked = structuredClone(save);
@@ -35,23 +31,23 @@ export function unlockEverything(save: SaveData): SaveData {
 }
 
 // Whether a save's kept, which is whether Unlock everything is on
-export function hasKeptSave(key = BACKUP_KEY): boolean {
-    return localStorage.getItem(key) !== null;
+export function hasKeptSave(): boolean {
+    return localStorage.getItem(BACKUP_KEY) !== null;
 }
 
 // The save kept before unlocking, or undefined when Unlock everything is off. It comes back as an
 // imported save does (importSave): brought up to this game's format, which another branch's may
 // not be, and refused with a NewerSaveError if it's from a newer game than this one.
-export function keptSave(gameVersion: string, key = BACKUP_KEY): SaveData | undefined {
-    const text = localStorage.getItem(key);
+export function keptSave(gameVersion: string): SaveData | undefined {
+    const text = localStorage.getItem(BACKUP_KEY);
     return text === null ? undefined : importSave(text, gameVersion);
 }
 
 // Kept as an export is (exportSave), with the game it's from
-export function keepSave(save: SaveData, gameVersion: string, key = BACKUP_KEY): void {
-    localStorage.setItem(key, exportSave(save, gameVersion));
+export function keepSave(save: SaveData, gameVersion: string): void {
+    localStorage.setItem(BACKUP_KEY, exportSave(save, gameVersion));
 }
 
-export function forgetKeptSave(key = BACKUP_KEY): void {
-    localStorage.removeItem(key);
+export function forgetKeptSave(): void {
+    localStorage.removeItem(BACKUP_KEY);
 }

@@ -180,6 +180,15 @@ export function mapAppearances(map: MapDef): Map<string, Appearance[]> {
         if (room.boss) {
             push(found, room.boss, { mapId: map.id, how: "boss", from: room.at, place: room.name });
         }
+        // Fought beside it (the second Guardian, the other Vanguards)
+        for (const other of room.others ?? []) {
+            push(found, other.boss, {
+                mapId: map.id,
+                how: "boss",
+                from: room.at,
+                place: room.name,
+            });
+        }
     }
     for (const id of map.fun?.bosses.pool ?? []) {
         push(found, id, { mapId: map.id, how: "pool", from: map.fun!.bosses.firstAt });

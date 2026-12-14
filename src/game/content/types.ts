@@ -161,6 +161,8 @@ export type EnemyDef = {
     // Hard mode's prayer in its place (the Chambers' Challenge Mode, where each boss resists what
     // it does in OSRS, so one style alone crawls): getProtects
     hardProtects?: { styles: CombatStyle[]; damage: number };
+    // These weapons' hits do this many times their damage (the Ice demon's fire spells)
+    weakTo?: { weapons: string[]; damage: number };
     // On a raid's expert mode, only this style's weapons hurt it (the Nylocas:
     // grey melee, green ranged, blue magic). Everything else still does.
     onlyStyle?: CombatStyle;

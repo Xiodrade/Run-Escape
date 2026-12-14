@@ -131,6 +131,7 @@ import {
     getStarterCards,
     hasPetCard,
     isCardRunBlocked,
+    petCardId,
 } from "../core/cardRuns";
 import { PackCard, buyCardPack, openCardPack } from "../core/cards";
 import { Enemy, SimEvent, WeaponState } from "../core/entities";
@@ -196,7 +197,6 @@ import {
 } from "../core/save";
 import { ArenaGrid } from "../core/world/ArenaGrid";
 import { Lang, fmtNum, getLang, list, t, tl, tp } from "../i18n";
-import { DEV_TOOLS, PLAYTEST } from "../playtest";
 import {
     CameraRig,
     MAX_CAMERA_DISTANCE,
@@ -256,6 +256,7 @@ import { ChestCue, GameSounds, getGameSoundIds } from "./GameSounds";
 import {
     AbilityView,
     ArtefactView,
+    BossGroupView,
     BuffView,
     ChoiceView,
     CombatTrackView,
@@ -298,6 +299,7 @@ import { getBossKillViews, getCombatView, getPlayerResultViews } from "./RunStat
 import { SaveLock } from "./SaveLock";
 import { SceneLights } from "./SceneLights";
 import { TrailerOptions, TrailerRecorder, getTrailerSpec } from "./TrailerRecorder";
+import { BossGroupSeen, getPuzzleHintView, getRaidBossGroup } from "./bossGroup";
 import { CoopLobby, makeLoadout, roomPlaysCardsOnly } from "./coop/CoopLobby";
 import { CoopRun, GUEST_BUFFER_FRAMES } from "./coop/CoopRun";
 import { CoopTicker } from "./coop/CoopTicker";
@@ -749,7 +751,7 @@ export function cleanLoadout(loadout: Loadout | undefined): {
         // Card collection only, their own cards (core/cardRuns.ts)
         ...(caps && { cardCaps: caps }),
         // Their pet: in a Card collection only run, only one whose card they've sent
-        ...(pet && (!caps || caps.has(`trophy:${pet}`)) && { pet }),
+        ...(pet && (!caps || caps.has(petCardId(pet))) && { pet }),
     };
 }
 
@@ -987,6 +989,8 @@ export class GameClient implements GameFrameHandler {
     private lastHudUpdate = 0;
     // Co-op: the living boss on the boss bar (getCoopBarBoss)
     private coopBarBoss: Enemy | undefined;
+    // The bosses a raid room's bars have shown (getRaidBossGroup)
+    private bossGroupSeen: BossGroupSeen = { key: "", bars: [] };
     // Where the camera thinks the ground is, on a dev map
     private cameraGround: number | undefined;
     // How far the camera's leaning towards a boss that asks for it (BOSS_LEAN)
@@ -2739,10 +2743,6 @@ export class GameClient implements GameFrameHandler {
     // says when it was made, and once the file's kept the save remembers it,
     // so the title's reminder goes till tomorrow.
     exportSave(): void {
-        // Nothing of a playtest's save leaves the site (playtest.ts)
-        if (PLAYTEST) {
-            return;
-        }
         const exported = Date.now();
         const text =
             (this.newerSave && this.saveStore.read()) ??
@@ -2755,9 +2755,6 @@ export class GameClient implements GameFrameHandler {
 
     // Gives the player a save that couldn't be read, as it was
     exportUnreadableSave(key: string): void {
-        if (PLAYTEST) {
-            return;
-        }
         const text = this.saveStore.readUnreadable(key);
         if (text !== undefined) {
             saveFile("run-escape-save-unreadable.json", text, "application/json");
@@ -4349,12 +4346,14 @@ export class GameClient implements GameFrameHandler {
         }
     }
 
-    // Dev server only: the dev menu (dev/DevMode.ts), where all the dev tools are, so they take no
-    // more keys: F9, or its button on a touch screen. Inside the DEV_TOOLS check, so a build drops
-    // the import and the module. A playtest build has it too (playtest.ts): nothing of its save
-    // can leave the site
-    toggleDevMenu(): void {
-        if (DEV_TOOLS) {
+    private onKeyPress(code: string): void {
+        if (code === "F3") {
+            this.store.set({ debug: !this.store.getSnapshot().debug });
+            return;
+        }
+        // Dev server only: the dev menu (dev/DevMode.ts), where all the dev tools are, so they
+        // take no more keys. Inside the DEV check, so a build drops the import and the module.
+        if (import.meta.env.DEV && code === "F9") {
             import("../dev/DevMode").then(({ DevMode }) => {
                 this.devMode ??= new DevMode({
                     sim: () => this.sim,
@@ -4373,16 +4372,6 @@ export class GameClient implements GameFrameHandler {
                 this.devMode.menu.toggle();
                 (window as any).devMode = this.devMode;
             });
-        }
-    }
-
-    private onKeyPress(code: string): void {
-        if (code === "F3") {
-            this.store.set({ debug: !this.store.getSnapshot().debug });
-            return;
-        }
-        if (DEV_TOOLS && code === "F9") {
-            this.toggleDevMenu();
             return;
         }
         if (code === "KeyM") {
@@ -4514,8 +4503,8 @@ export class GameClient implements GameFrameHandler {
             (sim.state === "playing" || sim.runOver)
         ) {
             const wasOver = sim.runOver;
-            // The dev menu's speed, 1 in a build
-            const speed = DEV_TOOLS ? (this.devMode?.speed ?? 1) : 1;
+            // Dev server only: the dev menu's speed, 1 in a build
+            const speed = import.meta.env.DEV ? (this.devMode?.speed ?? 1) : 1;
             this.accumulator = Math.min(
                 this.accumulator + deltaTimeMs * speed,
                 TICK_MS * MAX_TICKS_PER_FRAME * speed,
@@ -4528,9 +4517,9 @@ export class GameClient implements GameFrameHandler {
             ) {
                 steps++;
                 this.accumulator -= TICK_MS;
-                // The dev menu's Auto play moves the hero instead
+                // Dev server only: the dev menu's Auto play moves the hero instead
                 const move =
-                    (DEV_TOOLS ? this.devMode?.playMove(sim) : undefined) ??
+                    (import.meta.env.DEV ? this.devMode?.playMove(sim) : undefined) ??
                     this.input.getMoveVector(this.move);
                 // Stood still while the cinematic plays
                 const held = this.cinematic !== undefined;
@@ -6138,6 +6127,7 @@ export class GameClient implements GameFrameHandler {
                         : undefined,
                 };
             }
+            boss.group = getRaidBossGroup(sim, this.bossGroupSeen);
             // The Wardens' three phases, Kephri's three shields and her last
             const tombs = sim.wardensBar(shownBoss) ?? sim.kephriBar(shownBoss);
             if (tombs) {
@@ -6177,6 +6167,7 @@ export class GameClient implements GameFrameHandler {
                 waves: sim.raidStage === "waves",
                 portal: sim.raidTeleporter !== undefined && sim.raidTeleportsLeft > 0,
                 first: (this.save.mapVictories[sim.map.id] ?? 0) === 0,
+                hall: !sim.map.raid.rooms[sim.raidRoom].boss,
             },
             objective: getObjectiveView(sim),
             house: sim.map.house ? this.getHouseView(sim) : undefined,
@@ -6224,6 +6215,7 @@ export class GameClient implements GameFrameHandler {
             tombsCrondis: sim.crondisInfo,
             iceDemon: sim.iceDemonInfo,
             crabs: sim.crabsInfo,
+            puzzleHint: getPuzzleHintView(sim),
             tightrope: sim.tightropeInfo,
             thieving: sim.thievingInfo,
             tombsRoar:
@@ -6382,7 +6374,7 @@ export class GameClient implements GameFrameHandler {
         if (this.store.getSnapshot().debug) {
             this.drawDebug(sim);
         }
-        if (DEV_TOOLS && this.devMode && sim) {
+        if (import.meta.env.DEV && this.devMode && sim) {
             this.devMode.track(sim);
             this.devMode.draw(overlay, sim);
         }
