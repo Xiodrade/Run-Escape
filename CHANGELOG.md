@@ -8,12 +8,15 @@ the version in the corner).
 ### Added
 
 - The Chambers of Xeric says what each room wants of you while it's going on, under the boss's
-  bar or at the top of the screen, with the hint arrow over what to hit, stand on or carry: Vasa's
-  crystal, the meat tree, the saplings and braziers, the crab to hold and its colour, the
-  Tightrope's keystone, and more.
-- Rooms of several bosses show a bar for each, and the Great Olm and the Muttadiles show which
-  phase you're on.
-- The Ice demon's braziers show how much kindling each holds and how long it has left.
+  bar or at the top of the screen, with the hint arrow over what to hit, stand on or carry: the
+  Ice demon's saplings and braziers, the crab to hold and its colour, the chest or trough in
+  Thieving, the Tightrope's keystone and barrier, Vasa's crystal, the meat tree and the
+  Muttadile's eggs, the Guardians' rubble, the shamans' spawn, Vespula's soldiers and portal, the
+  Vanguard to hit, the mystics' glow, and the Great Olm's claws, head, portal and pools.
+- The Chambers of Xeric's rooms of several bosses show a bar for each, and the Great Olm and the
+  Muttadiles show which phase you're on.
+- The Ice demon's braziers show how much kindling each holds and how long it has left, and the
+  Tightrope shows how many keystones you've brought back.
 - On Challenge Mode, each of the Vanguards' spots protects from a style, whoever's standing on it.
 - Your own house, by Okaeri: a House tile on the title screen takes you into a garden and a
   parlour. Turn on build mode to see every furniture space, build there with your banked coins and
@@ -27,10 +30,12 @@ the version in the corner).
 - Each boss or puzzle room you clear in the Chambers of Xeric levels you up three times.
 - Fire spells hit the Ice demon twice as hard.
 - The Vanguards enrage when their health drifts too far apart, instead of healing back to full.
+  Perfectly Balanced is now killing them without that happening.
 - A Guardian's charge breaks the fallen rock it runs into, so each rock stops one charge.
-- Challenge Mode is shorter: its bosses have less health, and its second and third halls last two
-  and a half minutes.
+- The Chambers of Xeric's Challenge Mode is shorter: its bosses have less health, and its second
+  and third halls last two and a half minutes.
 - Vasa's boulders, Tekton's anvil sparks and the shamans' acid are marked plainly on the floor.
+- A boss's bar turns blue while it can't be hurt.
 
 ### Fixed
 
