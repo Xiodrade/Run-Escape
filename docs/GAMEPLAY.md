@@ -885,9 +885,10 @@ version and how to run it.
   raid rolls which rooms it has: Tekton and the Lizardman shamans with the Jewelled crabs or the
   Ice demon on the first floor; the Vanguards and Vespula with Thieving or the Tightrope on the
   second; two of the Guardians, Vasa Nistirio, the Skeletal mystics and the Muttadiles on the
-  third. The puzzles: bounce the crabs' orbs into the crystals of their colour, cut kindling and
-  light braziers to melt the Ice demon out (fire spells hit him twice as hard), feed the corrupted scavenger grubs from the chests, and
-  cross the Tightrope between the guards' volleys to bring back the keystone. The Olm rises on one
+  third. Each boss or puzzle room cleared levels you up three times. The puzzles: bounce the
+  crabs' orbs into the crystals of their colour, cut kindling and light braziers to melt the Ice
+  demon out (fire spells hit him twice as hard), feed the corrupted scavenger grubs from the
+  chests, and cross the Tightrope between the guards' volleys to bring back the keystone. The Olm rises on one
   side of his chamber with both claws, sinks to the other side each time they fall, and after the
   third time fights with his head alone.
 - **Beneath Cursed Sands**, the Tombs of Amascut's quest: a boss fight in four parts, open once the
