@@ -35,7 +35,7 @@ the version in the corner).
 - The Chambers of Xeric's Challenge Mode is shorter: its bosses have less health, and its second
   and third halls last two and a half minutes.
 - Vasa's boulders, Tekton's anvil sparks and the shamans' acid are marked plainly on the floor.
-- A boss's bar turns blue while it can't be hurt.
+- A boss's bar, at the top of the screen and over its head, turns blue while it can't be hurt.
 
 ### Fixed
 

@@ -3610,7 +3610,8 @@ export class GameView {
                 HEALTH_BAR_GAP;
             const p = overlay.project(x, top, y, this.screen);
             if (p.visible) {
-                drawHealthBar(ctx, p.x, p.y, scale, enemy.hp / enemy.maxHp);
+                const shielded = enemy.def.unhittable === true || enemy.shieldEnd > sim.tick;
+                drawHealthBar(ctx, p.x, p.y, scale, enemy.hp / enemy.maxHp, shielded);
             }
         }
 
@@ -4960,6 +4961,9 @@ export function drawHealthBar(
     y: number,
     scale: number,
     fraction: number,
+    // Can't be hurt now: what's left in the boss bar's shield blue, so a faded mystic's bar over
+    // it matches its own at the top of the screen (a playtester couldn't tell which it was)
+    shielded = false,
 ): void {
     const width = Math.round(30 * scale);
     const height = Math.round(5 * scale);
@@ -4970,9 +4974,9 @@ export function drawHealthBar(
     if (green === 0 && fraction > 0) {
         green = 1;
     }
-    ctx.fillStyle = "#00ff00";
+    ctx.fillStyle = shielded ? "#5cc8f0" : "#00ff00";
     ctx.fillRect(left, top, green, height);
-    ctx.fillStyle = "#ff0000";
+    ctx.fillStyle = shielded ? "#1c3c5a" : "#ff0000";
     ctx.fillRect(left + green, top, width - green, height);
 }
 
