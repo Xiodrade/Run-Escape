@@ -224,6 +224,7 @@ import { ChestCue, GameSounds, getGameSoundIds } from "./GameSounds";
 import {
     AbilityView,
     ArtefactView,
+    BossGroupView,
     BuffView,
     ChoiceView,
     CombatTrackView,
@@ -265,6 +266,7 @@ import { getBossKillViews, getCombatView, getPlayerResultViews } from "./RunStat
 import { SaveLock } from "./SaveLock";
 import { SceneLights } from "./SceneLights";
 import { TrailerOptions, TrailerRecorder, getTrailerSpec } from "./TrailerRecorder";
+import { BossGroupSeen, getPuzzleHintView, getRaidBossGroup } from "./bossGroup";
 import { CoopLobby, makeLoadout, roomPlaysCardsOnly } from "./coop/CoopLobby";
 import { CoopRun, GUEST_BUFFER_FRAMES } from "./coop/CoopRun";
 import { CoopTicker } from "./coop/CoopTicker";
@@ -952,6 +954,8 @@ export class GameClient implements GameFrameHandler {
     private lastHudUpdate = 0;
     // Co-op: the living boss on the boss bar (getCoopBarBoss)
     private coopBarBoss: Enemy | undefined;
+    // The bosses a raid room's bars have shown (getRaidBossGroup)
+    private bossGroupSeen: BossGroupSeen = { key: "", bars: [] };
     // Where the camera thinks the ground is, on a dev map
     private cameraGround: number | undefined;
     // How far the camera's leaning towards a boss that asks for it (BOSS_LEAN)
@@ -5833,6 +5837,7 @@ export class GameClient implements GameFrameHandler {
                         : undefined,
                 };
             }
+            boss.group = getRaidBossGroup(sim, this.bossGroupSeen);
             // The Wardens' three phases, Kephri's three shields and her last
             const tombs = sim.wardensBar(shownBoss) ?? sim.kephriBar(shownBoss);
             if (tombs) {
@@ -5916,6 +5921,7 @@ export class GameClient implements GameFrameHandler {
             tombsCrondis: sim.crondisInfo,
             iceDemon: sim.iceDemonInfo,
             crabs: sim.crabsInfo,
+            puzzleHint: getPuzzleHintView(sim),
             tightrope: sim.tightropeInfo,
             thieving: sim.thievingInfo,
             tombsRoar:

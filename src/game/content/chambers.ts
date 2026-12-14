@@ -526,6 +526,8 @@ const ICE_DEMON: EnemyDef = {
     sounds: { attack: 534, hit: 536, death: 535 },
     knockbackResist: 1,
     spawnMessage: "The Ice demon breaks free of the ice!",
+    // As OSRS's, fire's what he's weak to: a playtester expected his fire spells to do more
+    weakTo: { weapons: ["fire_spells", "flames_of_zamorak"], damage: 2 },
     // Never enraged: OSRS's keeps to his two attacks throughout
     boss: { attackInterval: 1.8, enrage: { at: 0, message: "" }, attacks: ICE_DEMON_ATTACKS },
 };

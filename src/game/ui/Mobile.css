@@ -1330,6 +1330,14 @@
         height: 6px;
     }
 
+    .ui-boss-one-name {
+        font-size: 12px;
+    }
+
+    .ui-boss-one-bar {
+        height: 7px;
+    }
+
     .ui-boss-charge-name {
         font-size: 11px;
     }

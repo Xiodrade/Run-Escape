@@ -1637,6 +1637,11 @@ export type ThievingRoom = {
     up: boolean;
 };
 type RaidPuzzleRoom = IceDemonRoom | CrabsRoom | TightropeRoom | ThievingRoom;
+// Sim.puzzleHint: where a raid puzzle wants the hero next (no spot: "chests", any of them)
+export type PuzzleHint =
+    | { kind: "sapling" | "brazier" | "trough" | "chest"; x: number; y: number }
+    | { kind: "crab"; x: number; y: number; colour: CrabColour }
+    | { kind: "chests"; x?: undefined; y?: undefined };
 
 export type CrondisRoom = {
     palmUid: number;
@@ -15816,6 +15821,74 @@ export class Sim {
         };
     }
 
+    // Where a raid puzzle wants the current hero next, for the hint arrow and the HUD's line (a
+    // playtester missed what to do in each): the Ice demon's nearest sapling, or with kindling
+    // the brazier lowest on it; Thieving's trough with grubs in hand, or a chest showing grubs;
+    // the crab the next orb turns off, and the colour to hold it at. Read only.
+    get puzzleHint(): PuzzleHint | undefined {
+        const puzzle = this.raidPuzzle;
+        if (!puzzle || puzzle.done) {
+            return undefined;
+        }
+        const { x, y } = this.player;
+        const nearest = <T extends { x: number; y: number }>(spots: T[]): T | undefined => {
+            let best: T | undefined;
+            let bestD = Infinity;
+            for (const spot of spots) {
+                const d = fm.hypot(spot.x - x, spot.y - y);
+                if (d < bestD) {
+                    best = spot;
+                    bestD = d;
+                }
+            }
+            return best;
+        };
+        switch (puzzle.kind) {
+            case "ice_demon": {
+                if ((puzzle.kindling[this.hero.index] ?? 0) === 0) {
+                    const sapling = nearest(puzzle.def.saplings);
+                    return sapling && { kind: "sapling", x: sapling.x, y: sapling.y };
+                }
+                // The one out soonest, the nearest of those
+                const tick = this.tick;
+                const left = (b: { litUntil: number }) => Math.max(0, b.litUntil - tick);
+                const lowest = Math.min(...puzzle.cold.braziers.map(left));
+                const brazier = nearest(
+                    puzzle.cold.braziers
+                        .filter((b) => left(b) === lowest)
+                        .map((b) => ({ x: b.midX, y: b.midY })),
+                );
+                return brazier && { kind: "brazier", ...brazier };
+            }
+            case "thieving": {
+                if ((puzzle.grubs[this.hero.index] ?? 0) > 0) {
+                    const { trough } = puzzle.def;
+                    return { kind: "trough", x: trough.x, y: trough.y };
+                }
+                const chest = nearest(
+                    puzzle.def.chests.filter((_, i) => {
+                        const chest = puzzle.chests[i];
+                        return chest.open && chest.holds === "grubs" && chest.grubs > 0;
+                    }),
+                );
+                return chest ? { kind: "chest", x: chest.x, y: chest.y } : { kind: "chests" };
+            }
+            case "crabs": {
+                // The orb turns right off a crab whatever its colour, so the crystal at the end
+                // of its way is the one whose colour the crab's to be held at
+                const path = this.crabsNextPath;
+                const crab = path?.crab === undefined ? undefined : puzzle.crabs[path.crab];
+                if (!crab || crab.lit || path?.crystal === undefined) {
+                    return undefined;
+                }
+                const colour = puzzle.def.crystals[path.crystal].wants;
+                return { kind: "crab", x: crab.x, y: crab.y, colour };
+            }
+            default:
+                return undefined;
+        }
+    }
+
     // The Tightrope for the HUD: whether you've the keystone, someone has, or it's still across
     get tightropeInfo(): { carrying: boolean; taken: boolean } | undefined {
         const puzzle = this.raidPuzzle;
@@ -28286,7 +28359,14 @@ export class Sim {
                 upClose.reach
                 ? upClose.share
                 : 1;
-        const prayed = this.prayedAgainst(enemy) * guard * offColour * opened * pact * lifted * far;
+        // A weapon it's weak to (EnemyDef.weakTo: fire on the Ice demon)
+        const weakTo = enemy.def.weakTo;
+        const weak =
+            weakTo && !poison && weakTo.weapons.some((id) => this.damageSource === `weapon:${id}`)
+                ? weakTo.damage
+                : 1;
+        const prayed =
+            this.prayedAgainst(enemy) * guard * offColour * opened * pact * lifted * far * weak;
         // Damage that ignores the damage bonus (mightScale 0: the nuke's share
         // of a boss's hitpoints, a ruby bolt's) ignores this one too
         const bossMight = enemy.boss && mightScale > 0 ? this.stats.bossMight : 0;

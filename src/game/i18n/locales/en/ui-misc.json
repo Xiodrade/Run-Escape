@@ -109,6 +109,8 @@
     "canvas.ability_guard_fire": "Guard down! Fire!",
     "canvas.ability_guide": "Dodge the boss's big attacks to drop its guard, then get close.",
     "canvas.ability_guide_action": "this while it's down: it hits twice as hard.",
+    "canvas.brazier": "{kindling} kindling: {seconds}s",
+    "canvas.brazier_out": "Out",
     "canvas.ability_hint": "{name}: from right by him, and twice as hard while his guard's down",
     "canvas.artefact_held": "yours",
     "canvas.artefact_lost": "lost to him",

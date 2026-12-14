@@ -3144,6 +3144,34 @@
     min-width: 0;
 }
 
+/* A raid room's bosses side by side (BossGroup): each its name over its bar, one down dimmed */
+.ui-boss-row {
+    display: flex;
+    gap: 6px;
+}
+
+.ui-boss-one {
+    flex: 1;
+    min-width: 0;
+}
+
+.ui-boss-one-down {
+    opacity: 0.45;
+}
+
+.ui-boss-one-name {
+    color: var(--ui-orange);
+    font-size: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow: 1px 1px 0 #000;
+}
+
+.ui-boss-one-bar {
+    height: 10px;
+}
+
 .ui-boss-status {
     color: #ffff00;
     font-size: 16px;
