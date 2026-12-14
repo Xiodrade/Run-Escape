@@ -112,6 +112,8 @@ export type GameStart = {
     vault?: string;
     // The house (content/house.ts), the host's tiers: everyone walks round theirs (cleanHouse)
     house?: Record<string, number>;
+    // and the host's found pets, which live in it (getHouseResidents cleans them)
+    housePets?: string[];
     heroes: { id: string; name: string; characterId: string; loadout: Loadout }[];
 };
 

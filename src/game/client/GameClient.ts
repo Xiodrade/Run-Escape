@@ -26,7 +26,9 @@ import {
     HOUSE_MAP_ID,
     cleanHouse,
     getHouseHiddenLocs,
+    getHousePets,
     getHousePieceAt,
+    getHouseResidents,
     getHouseTier,
     getNextHousePrice,
     houseFurnitureName,
@@ -1107,6 +1109,9 @@ export class GameClient implements GameFrameHandler {
     private combat?: CombatTracker;
     // Their views as the HUD last had them (getCombatTrackViews)
     private combatViews?: CombatTrackCache;
+    // The pets living in the house this run's in (content/house.ts): the player's, or the co-op
+    // host's, each at its spot
+    private houseResidents: ReturnType<typeof getHouseResidents> = [];
     // The house's hidden locs, and the house they're for (houseHiddenLocs)
     private houseHidden?: { house: Sim["house"]; locs: number[] };
     private attractTick = 0;
@@ -2206,6 +2211,7 @@ export class GameClient implements GameFrameHandler {
             ...(remixes.length > 0 && { remixes }),
             ...(isInvasionOpen(this.save.mapVictories) && { invasions: true }),
             ...(map.house && this.save.house && { house: this.save.house }),
+            ...(map.house && { housePets: getHousePets(this.save.trophies) }),
             heroes: room.members.map((member) => ({
                 id: member.id,
                 name: member.name,
@@ -2868,8 +2874,13 @@ export class GameClient implements GameFrameHandler {
                     : rollInvasion(map, seed, hard, remixes)
                 : undefined;
         const awakened = plain && !endless && snapshot.awaken && canAwaken(this.save, mapId);
+        this.houseResidents = map.house
+            ? getHouseResidents(getHousePets(this.save.trophies), [pet])
+            : [];
+        // The house's pets are baked with the player's own
+        const baked = [pet, ...this.houseResidents.map((resident) => resident.id)];
         if (
-            !(await this.travelTo(mapId, "characters", [pet], remixes, invasionContent(invasion)))
+            !(await this.travelTo(mapId, "characters", baked, remixes, invasionContent(invasion)))
         ) {
             return;
         }
@@ -2975,11 +2986,15 @@ export class GameClient implements GameFrameHandler {
         const invasion = game.invasions
             ? rollInvasion(getMap(game.mapId), game.seed, game.hard, game.remixes ?? [])
             : undefined;
+        // The host's house's pets, those not following anyone
+        this.houseResidents = getMap(game.mapId).house
+            ? getHouseResidents(game.housePets, pets)
+            : [];
         if (
             !(await this.travelTo(
                 game.mapId,
                 "coop",
-                pets,
+                [...pets, ...this.houseResidents.map((resident) => resident.id)],
                 game.remixes ?? [],
                 game.endless ? [] : invasionContent(invasion),
             ))
@@ -3125,7 +3140,7 @@ export class GameClient implements GameFrameHandler {
         this.viewHero = sim.focus;
         this.assets.dropPlayers(sim.heroes.length);
         this.view.reset();
-        this.view.pets.setPets(pets);
+        this.view.pets.setPets(pets, sim.map.house ? this.houseResidents : []);
         this.cameraRig.pitch = RUN_PITCH;
         this.cameraRig.distance =
             isCoarsePointer && window.innerHeight <= PHONE_MAX_HEIGHT

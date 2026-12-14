@@ -50,6 +50,10 @@ More rooms, and more pieces in each, add to it without raising any one price.
   no hash. A build takes the coins from the builder's save, then goes in as a lockstep action
   (`{ kind: "house" }`), so every copy shows it at the same frame; the host's `CoopRun` takes none
   from a guest.
+- **Found pets live in the hall**: each found pet not following anyone stands on a spot of its own
+  (`PLAYER_HOUSE.petSpots`, `getHouseResidents`) and ambles about near it. They're
+  `PetFollowers`' residents (`hero` -1, a `home`), drawn only, like a follower, so nothing about
+  them is in the sim. In co-op they're the host's (`GameStart.housePets`).
 - **Leaving**: a walk round the house has no end of its own, so the host's Leave house ends the
   run (`coop.end`), and each guest's game leaves it when the room says it's stopped
   (`CoopLobby.onRunEnded`). A guest's own Leave house leaves the party, as from any run.
@@ -66,6 +70,5 @@ More rooms, and more pieces in each, add to it without raising any one price.
 
 ## 5. Later
 
-- More rooms: a trophy hall whose mounted heads come from bosses killed, a menagerie where found
-  pets wander, a costume room showing Wardrobe pieces.
-- Found pets standing about the house (`MapDef.props` drawn only for found pets).
+- More rooms: a trophy hall whose mounted heads come from bosses killed, a costume room showing
+  Wardrobe pieces.

@@ -30,13 +30,24 @@ const MAX_CATCH_UP = 20;
 // A leap's ticks in the air, and then stood where it landed before walking back
 const LEAP_TICKS = 4;
 const LEAP_STAND = 6;
+// A pet living in the house (a resident) ambles to a new spot this near its own every so often,
+// at this share of a player's walk
+const WANDER_REACH = 1.5;
+const WANDER_TICKS = 60;
+const WANDER_SPEED = 0.4;
 
 // Where a player is drawn, and the way they face (RS yaw)
 export type PetLeader = { x: number; y: number; yaw: number };
 
 export type PetFollower = {
     def: PetDef;
+    // Its hero, or -1 for a resident of the house, which follows no one and stays by home
     hero: number;
+    home?: { x: number; y: number };
+    // Where a resident's ambling to
+    goal?: { x: number; y: number };
+    // Ticks its animation runs ahead, so pets side by side don't move as one
+    phase: number;
     x: number;
     y: number;
     prevX: number;
@@ -53,7 +64,11 @@ export class PetFollowers {
 
     // Each hero's pet id (or none), in the run's hero order. An id this game doesn't know is
     // left out: another player's newer game could send one.
-    setPets(petIds: readonly (string | undefined)[]): void {
+    // residents: the house's pets (content/house.ts), each at its home spot
+    setPets(
+        petIds: readonly (string | undefined)[],
+        residents: readonly { id: string; x: number; y: number }[] = [],
+    ): void {
         this.pets = [];
         this.tick = -1;
         petIds.forEach((id, hero) => {
@@ -68,6 +83,25 @@ export class PetFollowers {
                     prevY: 0,
                     yaw: 0,
                     moving: false,
+                    phase: hero * 5,
+                });
+            }
+        });
+        residents.forEach(({ id, x, y }, i) => {
+            const def = PET_BY_ID.get(id);
+            if (def) {
+                const home = { x, y };
+                this.pets.push({
+                    def,
+                    hero: -1,
+                    home,
+                    x,
+                    y,
+                    prevX: x,
+                    prevY: y,
+                    yaw: 0,
+                    moving: false,
+                    phase: i * 7,
                 });
             }
         });
@@ -81,14 +115,20 @@ export class PetFollowers {
     ): void {
         if (this.tick === -1 || sim.tick < this.tick || sim.tick - this.tick > MAX_CATCH_UP) {
             for (const pet of this.pets) {
-                this.place(sim, pet, leader(pet.hero));
+                if (!pet.home) {
+                    this.place(sim, pet, leader(pet.hero));
+                }
             }
             this.tick = sim.tick;
             return;
         }
         for (; this.tick < sim.tick; this.tick++) {
             for (const pet of this.pets) {
-                this.step(sim, pet, leader(pet.hero), this.tick);
+                if (pet.home) {
+                    this.wander(sim, pet, pet.home, this.tick);
+                } else {
+                    this.step(sim, pet, leader(pet.hero), this.tick);
+                }
             }
         }
     }
@@ -102,10 +142,30 @@ export class PetFollowers {
         }
     }
 
-    // Whether it's drawn: not once its player's left the party
+    // Whether it's drawn: not once its player's left the party (a resident always is)
     shown(sim: Sim, pet: PetFollower): boolean {
+        if (pet.home) {
+            return true;
+        }
         const hero = sim.heroes[pet.hero];
         return hero !== undefined && !hero.left;
+    }
+
+    // A resident: now and then a new spot near home (its own time, by its phase), walked to slowly
+    private wander(sim: Sim, pet: PetFollower, home: { x: number; y: number }, tick: number): void {
+        pet.prevX = pet.x;
+        pet.prevY = pet.y;
+        if ((tick + pet.phase) % WANDER_TICKS === 0) {
+            pet.goal = {
+                x: home.x + (wanderRoll(tick, pet.phase) * 2 - 1) * WANDER_REACH,
+                y: home.y + (wanderRoll(tick, pet.phase + 1) * 2 - 1) * WANDER_REACH,
+            };
+        }
+        if (pet.goal) {
+            const speed = PLAYER_SPEED * WANDER_SPEED;
+            walkToward(sim.grid, pet, pet.goal.x, pet.goal.y, PET_STOP, speed, PET_RADIUS);
+        }
+        pet.moving = Math.hypot(pet.x - pet.prevX, pet.y - pet.prevY) > PET_STILL;
     }
 
     private place(sim: Sim, pet: PetFollower, leader: PetLeader | undefined): void {
@@ -172,6 +232,13 @@ export class PetFollowers {
             this.place(sim, pet, leader);
         }
     }
+}
+
+// 0 to 1, the same for the same tick and seed: where a resident ambles is only drawn, but this way
+// it's the same each time it's watched
+function wanderRoll(tick: number, seed: number): number {
+    const n = Math.imul((tick + 1) ^ Math.imul(seed + 1, 0x9e3779b1), 0x85ebca6b);
+    return ((n ^ (n >>> 13)) >>> 0) / 0x100000000;
 }
 
 // RS yaw facing along dx, dy (0 south, 512 west), or the same as before for no way at all

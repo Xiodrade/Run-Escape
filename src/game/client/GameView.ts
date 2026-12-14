@@ -2696,7 +2696,7 @@ export class GameView {
         actors.draw(
             model,
             anim,
-            anim.getFrame(sim.tick + pet.hero * 5),
+            anim.getFrame(sim.tick + pet.phase),
             x,
             this.ground(sim, x, y),
             y,

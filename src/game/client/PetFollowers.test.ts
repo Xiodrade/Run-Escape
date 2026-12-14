@@ -233,3 +233,27 @@ describe("pets", () => {
         expect(pets.pets.map((p) => [p.hero, p.def.id])).toEqual([[2, "lil_xarp"]]);
     });
 });
+
+describe("the house's pets", () => {
+    it("stay by home, amble about, follow no one and leave the run as it was", () => {
+        const sim = createSim();
+        const pets = new PetFollowers();
+        const home = { x: 1050.5, y: 1050.5 };
+        pets.setPets([PETS[0].id], [{ id: PETS[1].id, ...home }]);
+        const resident = pets.pets.find((pet) => pet.hero === -1)!;
+        expect(resident.home).toEqual(home);
+        expect(pets.shown(sim, resident)).toBe(true);
+        let moved = false;
+        walk(sim, pets, 20, 1, 0, {
+            each: () => {
+                moved ||= resident.moving;
+                expect(apart(resident, home)).toBeLessThanOrEqual(1.5 * Math.SQRT2 + 0.01);
+                expect(clearOfWall(resident, sim)).toBe(true);
+            },
+        });
+        expect(moved).toBe(true);
+        // The player walked far off, and the follower went with them
+        expect(apart(pets.pets[0], sim.player)).toBeLessThan(PET_LEASH);
+        expect(apart(resident, sim.player)).toBeGreaterThan(5);
+    });
+});

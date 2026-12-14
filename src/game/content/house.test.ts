@@ -11,9 +11,11 @@ import {
     cleanHouse,
     getHouseHiddenLocs,
     getHousePieceAt,
+    getHouseResidents,
     getNextHousePrice,
 } from "./house";
 import { getMap, isPeaceful } from "./maps";
+import { PETS } from "./pets";
 
 const table = HOUSE_FURNITURE.find((p) => p.id === "table")!;
 
@@ -77,6 +79,34 @@ describe("the player-owned house", () => {
         });
         expect(loaded.house).toEqual({ table: table.tiers.length - 1, wardrobe: 1 });
         expect(migrateSave({ ...save, house: {} }).house).toBe(undefined);
+    });
+
+    it("puts each found pet not following anyone on a spot of its own on the floor", () => {
+        const residents = getHouseResidents(
+            ["lil_bloat", "orion", "lil_bloat", "no such pet", 3, "lil_zik"],
+            ["lil_zik"],
+        );
+        expect(residents.map((r) => r.id)).toEqual(["lil_bloat", "orion"]);
+        expect(residents[1]).toEqual({ id: "orion", ...PLAYER_HOUSE.petSpots[1] });
+        expect(getHouseResidents("nonsense", [])).toEqual([]);
+        // Every spot's clear of the furniture and the start, and they're all apart
+        const spots = PLAYER_HOUSE.petSpots;
+        expect(new Set(spots.map((s) => `${s.x},${s.y}`)).size).toBe(spots.length);
+        for (const spot of spots) {
+            for (const piece of HOUSE_FURNITURE) {
+                for (const at of piece.spots) {
+                    const turned = at.rotation % 2 === 1;
+                    const [w, h] = turned ? [piece.size[1], piece.size[0]] : piece.size;
+                    const { x, y } = PLAYER_HOUSE.spot(at);
+                    const inside = spot.x > x && spot.x < x + w && spot.y > y && spot.y < y + h;
+                    expect(inside).toBe(false);
+                }
+            }
+            expect(
+                Math.hypot(spot.x - PLAYER_HOUSE.spawn.x, spot.y - PLAYER_HOUSE.spawn.y),
+            ).toBeGreaterThan(1);
+        }
+        expect(spots.length).toBeGreaterThanOrEqual(PETS.length);
     });
 
     it("builds the host's house on every co-op copy, as a cleaned action", () => {
