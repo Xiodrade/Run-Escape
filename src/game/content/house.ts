@@ -1,5 +1,6 @@
 import { tr } from "../i18n";
 import { HOUSE_FURNITURE, HouseFurniture, PLAYER_HOUSE } from "../scaperune/maps/playerHouse";
+import { PET_BY_ID, getFoundPets } from "./pets";
 import { MapDef } from "./types";
 
 // The player-owned house (docs/design/player-owned-house.md): banked coins into furniture, tier
@@ -95,6 +96,25 @@ export function getHouseHiddenLocs(house: Readonly<Record<string, number>> | und
         }
     }
     return hidden;
+}
+
+// The pets a save would have living in its house: every one it's found
+export function getHousePets(trophies: readonly string[]): string[] {
+    return getFoundPets(trophies).map((pet) => pet.id);
+}
+
+// Where the house's pets stand (world tiles): those of found (a co-op host's could be anything)
+// that the game knows and that aren't following anyone in the party, a spot each
+export function getHouseResidents(
+    found: unknown,
+    following: readonly (string | undefined)[],
+): { id: string; x: number; y: number }[] {
+    const ids = Array.isArray(found) ? found : [];
+    return [...new Set(ids)]
+        .filter((id): id is string => typeof id === "string" && PET_BY_ID.has(id))
+        .filter((id) => !following.includes(id))
+        .slice(0, PLAYER_HOUSE.petSpots.length)
+        .map((id, i) => ({ id, ...PLAYER_HOUSE.petSpots[i] }));
 }
 
 // The piece whose spot the player's by, if any: the nearest within HOUSE_REACH of a spot's edge

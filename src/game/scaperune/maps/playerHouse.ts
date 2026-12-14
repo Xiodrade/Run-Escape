@@ -194,6 +194,33 @@ export const PLAYER_HOUSE_RECIPE: MapRecipe = {
     points: POINTS,
 };
 
+// Where found pets live in the hall (content/house.ts), tiles from its south-west floor tile as
+// the furniture's spots are: the open floor round the table, clear of the furniture and the start
+const PET_SPOTS: { x: number; y: number }[] = [
+    { x: 2, y: 1 },
+    { x: 12, y: 1 },
+    { x: 1, y: 3 },
+    { x: 13, y: 3 },
+    { x: 3, y: 5 },
+    { x: 11, y: 5 },
+    { x: 1, y: 7 },
+    { x: 13, y: 7 },
+    { x: 4, y: 9 },
+    { x: 10, y: 9 },
+    { x: 4, y: 1 },
+    { x: 10, y: 1 },
+    { x: 3, y: 3 },
+    { x: 11, y: 3 },
+    { x: 1, y: 5 },
+    { x: 13, y: 5 },
+    { x: 3, y: 7 },
+    { x: 11, y: 7 },
+    { x: 2, y: 9 },
+    { x: 12, y: 9 },
+    { x: 5, y: 8 },
+    { x: 9, y: 8 },
+];
+
 // In world tiles: the arena, where the run starts, and each piece's spots
 const WORLD_X = MAP_X * MAP_SQUARE_SIZE;
 const WORLD_Y = MAP_Y * MAP_SQUARE_SIZE;
@@ -210,4 +237,9 @@ export const PLAYER_HOUSE = {
         x: WORLD_X + HALL.x0 + spot.x,
         y: WORLD_Y + HALL.y0 + spot.y,
     }),
+    // Each pet's spot's middle, in world tiles
+    petSpots: PET_SPOTS.map((spot) => ({
+        x: WORLD_X + HALL.x0 + spot.x + 0.5,
+        y: WORLD_Y + HALL.y0 + spot.y + 0.5,
+    })),
 };

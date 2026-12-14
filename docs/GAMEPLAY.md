@@ -1268,7 +1268,8 @@ version and how to run it.
   wardrobe (oak to gilded). Every piece's tiers cost the same, from 2,500 coins for the first to
   750,000 for a sixth. It's for looks only: nothing in it changes a run, and a walk round it
   isn't one. A co-op room can pick it too: everyone walks round the host's house, the host builds,
-  and the host's Leave house takes everyone back to the room.
+  and the host's Leave house takes everyone back to the room. Every pet you've found lives there
+  too, ambling round the hall (the one following you stays with you).
 - The **Wardrobe** (on the title screen) is how you look, on every adventurer. Appearance picks a
   body (type A or B), its hair, jaw and the rest of the body's styles, and the hair, top, legs,
   boots and skin colours, on the body alone so you can see it, or Random picks the lot. Drag the
