@@ -37,6 +37,30 @@ describe("reloading a square", () => {
         expect(manager.loadingMapIds.size).toBe(0);
     });
 
+    it("draws the old one through the frames before the new one can be drawn, then lets it go", () => {
+        const manager = new MapManager<MapSquare>(10, () => {});
+        const seeing = {
+            ...cameraAt(3 * 64 + 32, 4 * 64 + 32),
+            frustum: { intersectsBox: () => true },
+        };
+        const camera = seeing as unknown as Camera;
+        let oldDeleted = false;
+        const old = { ...square(3, 4), delete: () => (oldDeleted = true) };
+        manager.addMap(3, 4, old);
+        manager.reloadMap(3, 4);
+        let ready = false;
+        const reloaded = { ...square(3, 4), canRender: () => ready };
+        manager.addMap(3, 4, reloaded);
+        const drawn = () => manager.visibleMaps.slice(0, manager.visibleMapCount);
+        manager.update(camera, 1, 32, 2);
+        expect(drawn()).toEqual([old]);
+        expect(oldDeleted).toBe(false);
+        ready = true;
+        manager.update(camera, 2, 32, 2);
+        expect(drawn()).toEqual([reloaded]);
+        expect(oldDeleted).toBe(true);
+    });
+
     it("asks afresh for one still on its way", () => {
         const asked: number[] = [];
         const manager = new MapManager<MapSquare>(10, (mapX, mapY) =>

@@ -75,6 +75,9 @@ export class MapManager<T extends MapSquare> {
     visibleMaps: T[] = [];
 
     mapSquares: Map<number, T> = new Map();
+    // A square a reload replaced (reloadMap), still drawn in the frames before its new one can be
+    // (MapSquare.canRender), or the square would blink out each time its hidden locs change
+    private replaced: Map<number, T> = new Map();
 
     // World tiles (x0, z0, x1, z1) the squares are loaded for: one wholly
     // outside isn't loaded at all. Unset loads everything in range.
@@ -142,10 +145,11 @@ export class MapManager<T extends MapSquare> {
     clearMaps(): void {
         this.invalidMapIds.clear();
         this.loadingMapIds.clear();
-        for (const map of this.mapSquares.values()) {
+        for (const map of [...this.mapSquares.values(), ...this.replaced.values()]) {
             map.delete();
         }
         this.mapSquares.clear();
+        this.replaced.clear();
     }
 
     // A square loaded for the last area that isn't wholly inside this one too is
@@ -236,8 +240,13 @@ export class MapManager<T extends MapSquare> {
 
     addMap(mapX: number, mapY: number, mapSquare: T): void {
         const mapId = getMapSquareId(mapX, mapY);
-        // Asked for twice (the load area changed meanwhile)
-        this.mapSquares.get(mapId)?.delete();
+        // Reloaded, or asked for twice (the load area changed meanwhile): the old one's drawn till
+        // this one can be
+        const old = this.mapSquares.get(mapId);
+        if (old) {
+            this.replaced.get(mapId)?.delete();
+            this.replaced.set(mapId, old);
+        }
         this.loadingMapIds.delete(mapId);
         this.invalidMapIds.delete(mapId);
         this.mapSquares.set(mapId, mapSquare);
@@ -262,6 +271,8 @@ export class MapManager<T extends MapSquare> {
             map.delete();
             this.mapSquares.delete(mapId);
         }
+        this.replaced.get(mapId)?.delete();
+        this.replaced.delete(mapId);
     }
 
     addInvalidMap(mapX: number, mapY: number): void {
@@ -375,8 +386,15 @@ export class MapManager<T extends MapSquare> {
             const drawnId = twinned ? getMapSquareId(mapX + twin.dx, mapY) : mapId;
             const mapSquare = this.mapSquares.get(drawnId);
             if (mapSquare) {
+                const old = this.replaced.get(drawnId);
                 if (mapSquare.canRender(frameCount)) {
                     this.visibleMaps[this.visibleMapCount++] = mapSquare;
+                    if (old) {
+                        old.delete();
+                        this.replaced.delete(drawnId);
+                    }
+                } else if (old) {
+                    this.visibleMaps[this.visibleMapCount++] = old;
                 }
             } else {
                 this.loadMap(drawnId >> 8, drawnId & 0xff);
