@@ -1,82 +1,111 @@
 # The player-owned house: design
 
 A place to spend banked coins once the shop, the Armoury and the Wardrobe are bought out. A house
-you walk round, with real Construction furniture you build and upgrade, tier by tier, from oak to
-magic. It gives no power: nothing in it changes a run.
+built as OSRS's Construction is: rooms on a grid, each with its hotspots, built and upgraded tier
+by tier with real Construction furniture. It gives no power: nothing in it changes a run.
 
 ## 1. What it is
 
 - A **House** tile on the title screen's menu takes the player into their house: a map to walk
-  round (`fun.explore`, no waves), as their adventurer, with nothing to fight.
-- Each piece of furniture stands on a **hotspot**. Walking up to one shows what's there and what
-  the next tier costs, with a button to build it. Building takes the coins from the bank and the
-  piece changes in front of them.
+  round (`fun.explore`, no waves), as their adventurer, with nothing to fight. A new house is a
+  garden (the way in) and a parlour.
+- **Build mode** (a button by the hero's own, `toggleHouseBuild`) is as OSRS's: every hotspot with
+  nothing built shows its placeholder (the cache's "X space" loc), walking up to a hotspot shows
+  what's there and what its next tier costs with a button to build it, and walking into a doorway
+  to an empty slot offers a room to add there. Out of build mode an empty hotspot shows nothing and
+  is open floor, and there are no prompts.
+- **Rooms** go on a grid of 7 by 7 slots, 8 tiles each. A room joins its neighbours through a
+  doorway in the middle of each side (`DOORWAY`), so a new one can go on any free slot beside one
+  the house has. The kinds, their prices and their hotspots are `scaperune/maps/houseRooms.ts`.
+- **Found pets live in the menageries**, a spot each (`petSpots`): none without one.
 - Leaving goes back to the title, with no results screen and no run recorded.
 - **In co-op** the room's host can pick the house (it's last in the lobby's maps, `COOP_MAPS`).
-  Everyone walks round the host's house, and only the host builds: a guest's prompt says whose
-  house it is.
+  Everyone walks round the host's house, and only the host builds its furniture: a guest has no
+  build mode. Rooms are added in one's own house alone (adding one builds the map again).
+
+Steven's call after the first version (one hall of five pieces, always shown, always solid): the
+placeholders had to work as OSRS's do, rooms had to be added as in Construction, and pets and
+trophies needed somewhere to be.
 
 ## 2. Why it's a sink
 
 A sink has to keep taking coins after the capped things are bought, so prices climb steeply by
-tier, the same ladder for every piece (`HOUSE_TIER_PRICES`): a piece's first tiers are cheap
-enough to start on, its last cost what a long run of raids banks. A maxed player banks about
-10,000 coins a raid (the Chambers' sims, `META=max`), so a magic tier (750,000) is about 75
-raids. The first ladder topped out at 1,500,000, which playtesting found too steep, so every tier
-was halved.
-More rooms, and more pieces in each, add to it without raising any one price.
+tier: every hotspot's tiers run along the same ladder (`HOUSE_TIER_PRICES`), its first at the
+ladder's first and its last at its last whatever its number of tiers (`getHouseTierPrice`). A
+maxed player banks about 10,000 coins a raid (the Chambers' sims, `META=max`), so a top tier
+(750,000) is about 75 raids. The first ladder topped out at 1,500,000, which playtesting found too
+steep, so every tier was halved. Rooms cost 10,000 to 100,000 each, and every room brings more
+hotspots, so the sink grows with the house without raising any one price.
 
 ## 3. How it's built
 
-- **The map** is a ScapeRune recipe (`scaperune/maps/playerHouse.ts`): a hall with Varrock's stone
-  walls and a wooden floor. OSRS's own house room templates are in squares the cache has no keys
-  for, so the hall's our own. It's on squares 96-98 by 140-142: the map manager draws nothing at
-  x 100 or past it, which the first try at 100 found.
-- **Every tier of a piece stands on its hotspot at once**, stacked on its tiles (`Ground.place`,
-  which doesn't refuse a taken tile; `Placer.solid` would), each as a copy of its loc that blocks
-  nothing (`houseLoc`, `getWalkableLoc`). The sim blocks a piece's spots once it's built
-  (`getHouseBoxes`, through `Sim.house` and `syncObjectCollision`), so a spot with nothing built
-  is open floor, and anyone standing there as it goes up is put beside it. Before, an unbuilt
-  piece was an invisible wall.
-- **A tile holds 5 locs at most** in the renderer's scene (`Scene.addLoc`), so the hidden tiers
-  are left out as the scene's built (`SceneBuilder.buildScene`'s `leftOut`), not after: the cape
-  rack's six tiers crowded the Magic one out, and it never showed.
-- **The game hides all but the built tier** with the renderer's hidden locs, as the title screen
-  hides its bushes (`setHiddenLocs`). The list is worked out when the house changes, not each
-  frame: a change reloads its map squares, never while walking round. Each old square is drawn
-  until its new one can be (`MapManager.replaced`): before that, the whole hall blinked black for a
-  moment on the website's build as a piece was built.
-- **What's built** is `SaveData.house`, a piece's id to its tier (optional: no `SAVE_VERSION`
-  change). `buildHouseTier` in `save.ts` checks the coins and the next tier, as `buyCosmetic` does,
-  and the client writes it through `persist()`.
-- **The hotspot prompt** is a field of `HudNumbers`, filled while the player stands by a hotspot,
-  and a button on the HUD (phones too). The pause menu's House tab lists every piece, what it's
-  built to and what its next tier costs (`GameClient.getHouseList`), in place of the run's
-  Loadout and Combat, and there's no health bar: nothing in the house can hurt.
-- **The tiers shown are the run's**, `Sim.house`: the player's save on their own, the host's
-  (`GameStart.house`, cleaned by `cleanHouse` as a save is) in co-op. It's looks only, so it's in
-  no hash. A build takes the coins from the builder's save, then goes in as a lockstep action
-  (`{ kind: "house" }`), so every copy shows it at the same frame; the host's `CoopRun` takes none
-  from a guest.
-- **Found pets live in the hall**: each found pet not following anyone stands on a spot of its own
-  (`PLAYER_HOUSE.petSpots`, `getHouseResidents`) and ambles about near it. They're
-  `PetFollowers`' residents (`hero` -1, a `home`), drawn only, like a follower, so nothing about
-  them is in the sim. In co-op they're the host's (`GameStart.housePets`).
+- **The map** is a ScapeRune recipe built from the player's rooms (`houseRecipe(layout)` in
+  `scaperune/maps/playerHouse.ts`): each room's floor, Varrock's stone walls round the walled ones
+  (one wall between two rooms, a doorway in it where a room's beside), and every hotspot's
+  placeholder and tiers, in a black void. OSRS's own room templates are in squares the cache has
+  no keys for, so the rooms are our own. It's on squares 96-98 by 140-142: the map manager draws
+  nothing at x 100 or past it, which the first try at 100 found.
+- **The client builds it as the player goes in** (`GameClient.installHouse`): the squares for their
+  rooms replace the last house's (`addCustomMapSquares`, `renderer.clearMaps`, `forgetGrid`), and
+  `markRecipeInstalled` keeps `installRecipe` from putting the shipped recipe over them. The
+  shipped recipe (`PLAYER_HOUSE_RECIPE`) is one of every room (`SHOWCASE_LAYOUT`), for the map's
+  checks, its pinned hash and what the slim cache keeps. Adding a room pays, saves, and starts the
+  house again with the player where they stood (`addHouseRoom`, `startRun`'s `houseAt`).
+- **Every tier of a hotspot, and its placeholder, stands on its spot at once**, stacked on its
+  tiles (`Ground.place`, which doesn't refuse a taken tile; `Placer.solid` would), each as a copy
+  of its loc that blocks nothing (`houseLoc`, `getWalkableLoc`). The sim blocks a hotspot's spots
+  once it's built (`getHouseBoxes`, through `Sim.house` and `syncObjectCollision`), so a spot with
+  nothing built is open floor, and anyone standing there as it goes up is put beside it.
+- **A tile holds 5 locs at most** in the renderer's scene (`Scene.addLoc`), so the hidden ones are
+  left out as the scene's built (`SceneBuilder.buildScene`'s `leftOut`), not after: the cape rack's
+  six tiers crowded the Magic one out, and it never showed.
+- **The game hides all but what shows** with the renderer's hidden locs, as the title screen hides
+  its bushes (`setHiddenLocs`, `getHouseHiddenLocs`): the tier built, or the placeholder in build
+  mode. The list is worked out when the house or the mode changes, not each frame: a change reloads
+  its map squares. Each old square is drawn until its new one can be (`MapManager.replaced`):
+  before that, the whole hall blinked black for a moment on the website's build as a piece was
+  built.
+- **What's built** is `SaveData.house`: its rooms where they stand, and each hotspot's tier keyed
+  `x,y:hotspot` by its room's slot (optional: no `SAVE_VERSION` change). `cleanHouse` keeps it to
+  rooms of known kinds, each beside one before it, and hotspots those rooms have. `buildHouseTier`
+  and `addHouseRoom` in `save.ts` check the coins, as `buyCosmetic` does, and the client writes it
+  through `persist()`. The first house (pieces to tiers, on the playtest site) gave its coins back
+  as it went (`getOldHouseRefund`).
+- **The prompts** are fields of `HudNumbers` (`house`, `houseDoor`, `houseBuild`), with buttons on
+  the HUD (phones too); a doorway's prompt comes before a hotspot's. The pause menu's House tab
+  lists every room's hotspots, what each is built to and what its next tier costs
+  (`GameClient.getHouseList`), in place of the run's Loadout and Combat, and there's no health bar:
+  nothing in the house can hurt.
+- **The house shown is the run's**, `Sim.house`: the player's save on their own, the host's
+  (`GameStart.house`, cleaned by `cleanHouse` as a save is) in co-op. It's in no hash. A build
+  takes the coins from the builder's save, then goes in as a lockstep action (`{ kind: "house" }`,
+  the hotspot's key), so every copy shows it and blocks it at the same frame; the host's `CoopRun`
+  takes none from a guest.
+- **Pets** in the menageries are `PetFollowers`' residents (`hero` -1, a `home`), drawn only, like a
+  follower, so nothing about them is in the sim. In co-op they're the host's (`GameStart.housePets`).
 - **Leaving**: a walk round the house has no end of its own, so the host's Leave house ends the
   run (`coop.end`), and each guest's game leaves it when the room says it's stopped
   (`CoopLobby.onRunEnded`). A guest's own Leave house leaves the party, as from any run.
 
-## 4. The first room: the hall
+## 4. The rooms
 
-| Piece     | Tiers (cache locs)                                                     |
-| --------- | ---------------------------------------------------------------------- |
-| Cape rack | Oak, teak, mahogany, gilded, marble, magic (18766-18771)               |
-| Table     | Wood, oak, teak, mahogany, opulent (13293, 13294, 13296, 13298, 13299) |
-| Fireplace | Clay, limestone, marble, lit (6781, 6783, 6785)                        |
-| Wardrobe  | Oak, teak, mahogany, gilded (13157, 13159, 13160, 13161)               |
-| Benches   | Wooden, oak, carved oak, teak (13300-13303)                            |
+Hotspot ids and tiers are the OSRS Wiki's, checked against the cache. Only normal objects (type 10)
+so far: rugs (three floor pieces a tile), curtains, shelves and the quest hall's wall decorations
+(type 4, hung on a wall) need placing of their own.
+
+| Room         | Hotspots                                                                          |
+| ------------ | --------------------------------------------------------------------------------- |
+| Garden       | Centrepiece, big tree, tree, two big plants, two small plants                     |
+| Parlour      | Fireplace, chairs (3), bookcases (2)                                              |
+| Kitchen      | Stove, larder, sink, table, barrel                                                |
+| Dining room  | Table, benches (4), fireplace, bell-pull                                          |
+| Menagerie    | Pet house, pet feeder, scratching post, pet list; open air, pets' spots           |
+| Costume room | Magic wardrobe, cape rack, armour case, treasure chest, costume and toy box       |
+| Trophy hall  | Mounted head (crawling hand to the Hydra), mounted fish, armour stands, rune case |
 
 ## 5. Later
 
-- More rooms: a trophy hall whose mounted heads come from bosses killed, a costume room showing
-  Wardrobe pieces.
+- The player's own finds on show: Collection log trophies on display stands in the trophy hall.
+- Rugs, curtains and wall decorations; furniture that does something (the costume room's wardrobe
+  opening the Wardrobe, the garden's portal leaving the house).
+- Removing or moving a room.

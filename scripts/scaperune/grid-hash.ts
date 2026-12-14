@@ -41,8 +41,9 @@ const SHIPPED_HASHES: Record<string, string> = {
     // the Rift's braziers the floor's since H5, not the map's). Since H6 the Rift's whole box is
     // floor (each run keeps its own way of it, FloorDef.carve), not its islands alone
     ocellus: "63073742537ac80f65274cd79fc2d1e5889aac9960243b300ea56090efad2af0",
-    // Furniture placed as copies that block nothing: the sim blocks what's built (Sim.house)
-    player_house: "fcbc59aa4799b9a471d044d3ba0af6e7e471a0c8fc15a5a53cd4575d86eddb10",
+    // One of every kind of room (SHOWCASE_LAYOUT), each tier and placeholder a copy that blocks
+    // nothing: a player's house is built from their own rooms as they enter it
+    player_house: "f626a5cc86a8d0d9a3f753764ebb1e127ab234c0ae27ff4dcf23d2c439d6f77f",
 };
 
 const check = !!process.env.CHECK;

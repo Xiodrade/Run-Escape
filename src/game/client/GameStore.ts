@@ -280,6 +280,18 @@ export type HudView = {
 // The HUD's numbers that change as the run's played, 10 times a second. They're
 // in a store of their own (GameStore.subscribeNumbers), so only the parts of the
 // UI that show them draw again.
+// A hotspot of the house, as the HUD and the pause menu show it
+export type HousePieceView = {
+    id: string;
+    name: string;
+    built?: string;
+    next?: string;
+    price?: number;
+    afford: boolean;
+    // A co-op guest's: whose house it is (only they build)
+    host?: string;
+};
+
 export type HudNumbers = {
     // Seconds until this round's final boss, rounded up
     bossIn: number;
@@ -298,18 +310,19 @@ export type HudNumbers = {
     // What the map wants of the players now (MapDef.objectives), and how many of its lairs are
     // beaten
     objective?: { text: string; done: number; count: number };
-    // The player-owned house: the piece the player's by (content/house.ts), the tier it's built to
-    // and the next one with its price (none at its last), and whether the bank has that
-    house?: {
-        id: string;
-        name: string;
-        built?: string;
-        next?: string;
-        price?: number;
-        afford: boolean;
-        // A co-op guest's: whose house it is (only they build)
-        host?: string;
+    // The player-owned house (content/house.ts), in build mode: the hotspot the player's by, the
+    // tier it's built to and the next one with its price (none at its last), and whether the
+    // bank has that
+    house?: HousePieceView;
+    // In build mode by a doorway to an empty slot: where a room can go (none in a co-op party),
+    // and the rooms to pick from, each with its price and whether the bank has that
+    houseDoor?: {
+        x: number;
+        y: number;
+        rooms: { id: string; name: string; description: string; price: number; afford: boolean }[];
     };
+    // Whether it's build mode, and whether it can be (the house's owner: not a co-op guest)
+    houseBuild?: { on: boolean };
     // The Tombs' Apmeken room: the wave it's on, of how many, and whether it's still waiting for
     // the party to walk through the barrier, or beaten
     tombsWave?: { wave: number; of: number; waiting: boolean; done: boolean; label?: string };

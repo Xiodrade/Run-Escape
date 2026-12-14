@@ -66,7 +66,7 @@ import {
     HARD_XP,
     getHardScale,
 } from "../content/hard";
-import { getHouseBoxes } from "../content/house";
+import { EMPTY_HOUSE, HouseState, getHouseBoxes, getHouseHotspot } from "../content/house";
 import { INVADER_BY_ID, PocketKind } from "../content/invaders";
 import {
     INVASION,
@@ -2245,11 +2245,11 @@ export class Sim {
     // The house's tiers (content/house.ts), on its map: the player's own, or the co-op host's.
     // In no hash; a new object at each build, for the client's hidden locs. What's built blocks
     // (syncObjectCollision), the same frame on every co-op copy.
-    private houseTiers: Readonly<Record<string, number>> = {};
-    get house(): Readonly<Record<string, number>> {
+    private houseTiers: Readonly<HouseState> = EMPTY_HOUSE;
+    get house(): Readonly<HouseState> {
         return this.houseTiers;
     }
-    set house(house: Readonly<Record<string, number>>) {
+    set house(house: Readonly<HouseState>) {
         this.houseTiers = house;
         if (this.map.house) {
             this.syncObjectCollision();
@@ -4064,10 +4064,12 @@ export class Sim {
 
     // A piece of the house built to a tier (lockstep's "house" action, already cleaned)
     buildHouse(id: string, tier: number): boolean {
-        if (!this.map.house) {
+        const found = this.map.house ? getHouseHotspot(this.house, id) : undefined;
+        if (!found) {
             return false;
         }
-        this.house = { ...this.house, [id]: tier };
+        const built = Math.min(tier, found.hotspot.tiers.length - 1);
+        this.house = { ...this.house, built: { ...this.house.built, [id]: built } };
         return true;
     }
 
