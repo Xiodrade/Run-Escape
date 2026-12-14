@@ -35,8 +35,16 @@ export function getRaidBossGroup(sim: Sim, seen: BossGroupSeen): BossGroupView |
         seen.bars = [];
     }
     const up = new Map<string, Enemy[]>();
+    // This room's: the last room's boss still dying as this one began showed in its bars (a
+    // playtest's Vasa among the mystics). The Olm's claws are in his walls, so a tile's grace
+    const { chamber } = room;
+    const inRoom = (e: Enemy) =>
+        e.x >= chamber.minX - 2 &&
+        e.x <= chamber.maxX + 2 &&
+        e.y >= chamber.minY - 2 &&
+        e.y <= chamber.maxY + 2;
     for (const enemy of sim.enemies) {
-        if (!enemy.boss || enemy.dead) {
+        if (!enemy.boss || enemy.dead || !inRoom(enemy)) {
             continue;
         }
         const id = enemy.encounter !== undefined ? `e${enemy.encounter}` : `u${enemy.uid}`;
@@ -69,7 +77,7 @@ export function getRaidBossGroup(sim: Sim, seen: BossGroupSeen): BossGroupView |
     const bars = seen.bars.map(({ id, name }) => {
         const copies = up.get(id);
         if (!copies) {
-            return { name, fraction: 0, shielded: false, down: true };
+            return { name, fraction: 0, shielded: false, waits: false, down: true };
         }
         const hp = copies.reduce((sum, e) => sum + Math.max(0, e.hp), 0);
         const maxHp = copies.reduce((sum, e) => sum + e.maxHp, 0);
@@ -78,11 +86,14 @@ export function getRaidBossGroup(sim: Sim, seen: BossGroupSeen): BossGroupView |
             name: first.def.name,
             fraction: maxHp > 0 ? hp / maxHp : 0,
             shielded: first.def.unhittable === true || first.shieldEnd > sim.tick,
+            // Out of reach till the others are down (the Olm's head, the big Muttadile under her
+            // pool), not for a moment (a mystic faded: a playtester read the line as all of them)
+            waits: first.def.unhittable === true || first.shieldEnd === Infinity,
             down: false,
         };
     });
     const waiting = bars.some((bar) => !bar.down && !bar.shielded)
-        ? bars.find((bar) => bar.shielded)?.name
+        ? bars.find((bar) => bar.waits)?.name
         : undefined;
-    return { title: room.name, phase, bars, waiting };
+    return { title: room.name, phase, bars: bars.map(({ waits: _, ...bar }) => bar), waiting };
 }

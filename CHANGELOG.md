@@ -7,7 +7,40 @@ the version in the corner).
 
 ### Added
 
-- The Chambers of Xeric, by Okaeri: a raid on the Raids tab, three floors of rooms picked at
+- The Chambers of Xeric says what each room wants of you while it's going on, under the boss's
+  bar or at the top of the screen, with the hint arrow over what to hit, stand on or carry: Vasa's
+  crystal, the meat tree, the saplings and braziers, the crab to hold and its colour, the
+  Tightrope's keystone, and more.
+- Rooms of several bosses show a bar for each, and the Great Olm and the Muttadiles show which
+  phase you're on.
+- The Ice demon's braziers show how much kindling each holds and how long it has left.
+- On Challenge Mode, each of the Vanguards' spots protects from a style, whoever's standing on it.
+- Your own house, by Okaeri: a House tile on the title screen takes you into a garden and a
+  parlour. Turn on build mode to see every furniture space, build there with your banked coins and
+  upgrade a tier at a time, and add rooms through the doorways: a kitchen, a dining room, a
+  menagerie where every pet you've found lives, a costume room and a trophy hall with your newest
+  Collection log finds on pedestals. It's for looks
+  only, and you can pick it in a co-op room to show your friends round while you build.
+
+### Changed
+
+- Each boss or puzzle room you clear in the Chambers of Xeric levels you up three times.
+- Fire spells hit the Ice demon twice as hard.
+- The Vanguards enrage when their health drifts too far apart, instead of healing back to full.
+- A Guardian's charge breaks the fallen rock it runs into, so each rock stops one charge.
+- Challenge Mode is shorter: its bosses have less health, and its second and third halls last two
+  and a half minutes.
+- Vasa's boulders, Tekton's anvil sparks and the shamans' acid are marked plainly on the floor.
+
+### Fixed
+
+- The Great Olm's portal stays up until his bolt lands, so standing in it saves you.
+
+## 0.42.0 - 2026-12-14
+
+### Added
+
+- The Chambers of Xeric, by Okaeri: a raid on the Bosses tab, three floors of rooms picked at
   random for each raid (Scavengers' halls, bosses and puzzles), then the Great Olm. Each boss has
   a twist past its OSRS fight, such as Tekton's repair at his anvil and the Guardians rebuilding
   from their rubble, and the puzzles are the Jewelled crabs, the Ice demon, the Tightrope and
@@ -22,32 +55,6 @@ the version in the corner).
   of its own), the Twisted ancestral look and the Enhanced dark relic (7 levels).
 - A raid's chest shows your chance of a unique on Challenge Mode too, and says so when there's
   nothing left in it you haven't found.
-- The Chambers of Xeric's rooms of several bosses show a bar for each, and the Great Olm and the
-  Muttadiles say which phase you're on and who can't be hurt yet.
-- The Chambers of Xeric's puzzles keep what to do at the top of the screen and point to it with
-  the hint arrow: the sapling or brazier, the crab to hold and its colour, the chest or trough,
-  the Tightrope's keystone and its barrier.
-  The Ice demon's braziers show how much kindling each holds and how long it has left.
-- Fire spells hit the Ice demon twice as hard, as in OSRS.
-- Every Chambers of Xeric boss says what its mechanic wants under its bar for as long as it's on,
-  with the hint arrow over what to hit or stand on: Vasa's crystal, the meat tree, the Muttadile's
-  eggs, the Guardians' rubble, the shamans' spawn, Vespula's soldiers and portal, the Vanguard to
-  hit, the mystics' glow and the Great Olm's claws, head, portal and pools.
-- The Great Olm's portal stays up till his bolt lands, so standing in it saves you.
-- Vasa's boulders, Tekton's anvil sparks and the shamans' acid are marked plainly on the floor,
-  their reach outlined in red: they were too faint to see on the Chambers' dark floors.
-- The Vanguards drifting too far apart enrage rather than heal back to full, and on Challenge
-  Mode each of their spots protects from a style, whoever's standing on it.
-- The Chambers of Xeric's Challenge Mode is shorter: its bosses have less health and its halls
-  after the first last two and a half minutes.
-- Every boss and puzzle room you clear in the Chambers of Xeric levels you up three times: its
-  rooms have no waves, so your build barely grew between its halls.
-- Your own house, by Okaeri: a House tile on the title screen takes you into a garden and a
-  parlour. Turn on build mode to see every furniture space, build there with your banked coins and
-  upgrade a tier at a time, and add rooms through the doorways: a kitchen, a dining room, a
-  menagerie where every pet you've found lives, a costume room and a trophy hall with your newest
-  Collection log finds on pedestals. It's for looks
-  only, and you can pick it in a co-op room to show your friends round while you build.
 
 ### Changed
 
@@ -55,6 +62,15 @@ the version in the corner).
   Mode go towards its own uniques instead, on top of their usual roll.
 - The Wardrobe sells Xeric's capes only once you've found them, and no longer sells the Twisted
   ancestral pieces; any you bought stay yours.
+
+### Fixed
+
+- A card pack's last card no longer makes the row jump: the empty deck fades out as the cards
+  slide into place. Fixed by Deivid Smarzaro.
+- The cliff beside Vardorvis's clearing in the Stranglewood can no longer be walked on. Fixed by
+  Deivid Smarzaro.
+- The Wilderness's skeletons and bones you can't walk through stand on low wooden bases, as
+  Karamja's and the Barrows' plants do. Fixed by Deivid Smarzaro.
 
 ## 0.41.0 - 2026-12-10
 

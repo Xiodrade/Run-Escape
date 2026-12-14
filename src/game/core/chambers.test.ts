@@ -1620,7 +1620,7 @@ describe("the Guardians", () => {
         expect(far).toBeGreaterThan(0);
     });
 
-    it("are stunned charging into a fallen rock, but not by one they start against", () => {
+    it("are stunned charging into a fallen rock, which breaks, but not by one they start against", () => {
         for (const against of [false, true]) {
             const sim = fight(map);
             seconds(sim, 0.5);
@@ -1634,13 +1634,14 @@ describe("the Guardians", () => {
             sim.player.x = guardian.x;
             sim.player.y = guardian.y + 7;
             const rockY = against ? guardian.y + guardian.radius + 0.5 : guardian.y + 4;
-            sim.tombsCover.push({
+            const rock = {
                 x: guardian.x,
                 y: rockY,
                 radius: 0.8,
                 endTick: sim.tick + 20 * TICKS_PER_SECOND,
                 look: "cox_guardian_boulder",
-            });
+            };
+            sim.tombsCover.push(rock);
             guardian.bossState!.windup = undefined;
             startAttack(sim, guardian, "Charge");
             let stunned = false;
@@ -1651,6 +1652,8 @@ describe("the Guardians", () => {
                 stunned ||= sim.isStunned(guardian);
             }
             expect(stunned).toBe(!against);
+            // The rock it ran into breaks (playtest: each stops one charge)
+            expect(sim.tombsCover.includes(rock)).toBe(against);
         }
     });
 });
@@ -2165,6 +2168,20 @@ describe("the boss bars of a raid room", () => {
             { fraction: 0, down: true },
             { down: false },
         ]);
+    });
+
+    it("says none's waiting for one out of reach a moment, and leaves out another room's (playtest)", () => {
+        const sim = fight(SHAMANS);
+        bossUp(sim);
+        const [first, second] = sim.enemies.filter((e) => e.boss && !e.dead);
+        // Faded a moment, as a mystic does: not "can't be hurt till the others are down"
+        first.shieldEnd = sim.tick + 50;
+        const group = getRaidBossGroup(sim, { key: "", bars: [] })!;
+        expect(group.bars.map((bar) => bar.shielded)).toEqual([true, false]);
+        expect(group.waiting).toBeUndefined();
+        // The last room's boss, still up outside this one: no bar
+        second.x = 900;
+        expect(getRaidBossGroup(sim, { key: "", bars: [] })).toBeUndefined();
     });
 
     it("says the Muttadiles' phase, the big one waiting on the small one (playtest)", () => {

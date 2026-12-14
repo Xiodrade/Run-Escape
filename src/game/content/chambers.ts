@@ -1848,7 +1848,8 @@ const GUARDIAN_ATTACKS: BossAttackDef[] = [
         weight: 2,
         line: { width: 2.2, length: 9, dash: 8, rocks: true },
         opens: 2,
-        message: "A guardian charges! Put a fallen rock between you and it to stop it dead.",
+        message:
+            "A guardian charges! Put a fallen rock between you and it: the rock stops it dead, and breaks.",
     },
 ];
 

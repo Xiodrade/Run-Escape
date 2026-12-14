@@ -378,8 +378,8 @@ hit from a hero more than 3 tiles from a guardian's edge does 30% (the bot walks
 Rockfall is a `blast` under a `shadow` with a boulder (NPC 4502, loc 29740's model) falling into
 it, `spaced` and `shared` so the two take turns, and `leavesCover`: the rock lies 10 seconds,
 solid (off the Tombs, `stepTombsCover` runs from the main step). Charge is a lunge with
-`line.rocks`: a rock in its way stops it dead and stuns it (`guard`, `stunGrace`), one it's
-already against doesn't. Dancing with Statues is a `kill` of either without a Rockfall. Their
+`line.rocks`: a rock in its way stops it dead and stuns it (`guard`, `stunGrace`), and breaks
+(`stepDash`: a playtester's idea, so each rock stops one charge); one it's already against doesn't. Dancing with Statues is a `kill` of either without a Rockfall. Their
 slash, slam, charge and death seqs (7527, 7516, 7528, 7533) are picked by reach and height, not
 seen.
 

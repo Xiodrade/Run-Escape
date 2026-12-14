@@ -25,11 +25,13 @@ function normalize(name: string): string {
 }
 
 // Items the game names itself, where the cache's name doesn't tell them
-// apart: the black and red crystal armour is plain "Crystal ..." in the cache
+// apart: the black and red crystal armour is plain "Crystal ..." in the cache, and OSRS has no
+// Enhanced dark relic, so it's the Dark relic's
 const CACHE_NAMES: Record<string, string> = {
     corrupted_crystal_helm: "Crystal helm",
     corrupted_crystal_body: "Crystal body",
     corrupted_crystal_legs: "Crystal legs",
+    enhanced_dark_relic_item: "Dark relic",
 };
 
 let problems = 0;

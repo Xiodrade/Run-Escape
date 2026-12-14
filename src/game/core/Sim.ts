@@ -22702,6 +22702,19 @@ export class Sim {
                 enemy.y + (dy / length) * enemy.radius,
             );
             this.dropGuard(enemy, guard.stun, true, dash.attack.line?.rocks ? "Rubble" : "Pillar");
+            // And breaks the rock it ran into (a playtester's idea): each one stops one charge
+            if (dash.attack.line?.rocks) {
+                const aheadX = enemy.x + (dx / length) * DASH_STEP * 2;
+                const aheadY = enemy.y + (dy / length) * DASH_STEP * 2;
+                for (const rock of this.tombsCover) {
+                    if (
+                        this.tick < rock.endTick &&
+                        fm.hypot(aheadX - rock.x, aheadY - rock.y) < rock.radius + enemy.radius
+                    ) {
+                        rock.endTick = this.tick;
+                    }
+                }
+            }
         }
     }
 
