@@ -4452,18 +4452,18 @@ function CrabsInfo({ client }: { client: GameClient }): JSX.Element | null {
     );
 }
 
-// The Chambers' Tightrope: what to do with the keystone, or that someone has it
+// The Chambers' Tightrope: the keystones brought of how many (what to do is at the top: the
+// puzzle's hint)
 function TightropeInfo({ client }: { client: GameClient }): JSX.Element | null {
     const info = useHudNumber(client, (n) => n.tightrope);
     if (!info) {
         return null;
     }
-    const key = info.carrying
-        ? "ui.raid.tightrope_carrying"
-        : info.taken
-          ? "ui.raid.tightrope_taken"
-          : "ui.raid.tightrope";
-    return <div className="ui-round">{t(key)}</div>;
+    return (
+        <div className="ui-round">
+            {t("ui.raid.tightrope_keystones", { brought: info.brought, trips: info.trips })}
+        </div>
+    );
 }
 
 // The Chambers' Thieving room: your grubs, and the scavenger's fed against what it wants

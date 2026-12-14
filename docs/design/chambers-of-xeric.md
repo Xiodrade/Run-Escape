@@ -510,8 +510,10 @@ and red in its last seconds (`BossFightView.drawBrazierTimers`).
 Every puzzle room says what it wants of you now at the top of the screen for as long as it's so,
 and the game's hint arrow is over where (`Sim.puzzleHint`, the HUD's `puzzleHint`): the nearest
 sapling, or with kindling the brazier out soonest; the crab the next orb turns off, with the colour
-to hold it at (its crystal's); a chest showing grubs, or with grubs the trough. The crabs' flashing
-notice alone left a playtester lost. The Tightrope's keystone already says it in the HUD.
+to hold it at (its crystal's); a chest showing grubs, or with grubs the trough; the Tightrope's
+keystone, or with it in hand the barrier. The crabs' flashing notice alone left a playtester lost,
+and the Tightrope's line in the HUD's corner with no arrow another. The HUD's corner keeps each
+puzzle's counts (the Tightrope's keystones brought).
 
 ### Several bosses' bars
 

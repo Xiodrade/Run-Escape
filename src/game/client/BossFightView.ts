@@ -2772,8 +2772,12 @@ export class BossFightView {
         const issue =
             sim.tombsIssue ??
             (hint?.x !== undefined
-                ? // A brazier's high, over its timer (drawBrazierTimers)
-                  { x: hint.x, y: hint.y, kind: hint.kind === "brazier" ? "pillar" : "vent" }
+                ? // A brazier (over its timer: drawBrazierTimers) and the barrier are high
+                  {
+                      x: hint.x,
+                      y: hint.y,
+                      kind: hint.kind === "brazier" || hint.kind === "barrier" ? "pillar" : "vent",
+                  }
                 : undefined);
         if (issue) {
             const top = this.ground(sim, issue.x, issue.y) - (issue.kind === "pillar" ? 3.2 : 1.6);

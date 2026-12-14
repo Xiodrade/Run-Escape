@@ -25,7 +25,8 @@ the version in the corner).
 - The Chambers of Xeric's rooms of several bosses show a bar for each, and the Great Olm and the
   Muttadiles say which phase you're on and who can't be hurt yet.
 - The Chambers of Xeric's puzzles keep what to do at the top of the screen and point to it with
-  the hint arrow: the sapling or brazier, the crab to hold and its colour, the chest or trough.
+  the hint arrow: the sapling or brazier, the crab to hold and its colour, the chest or trough,
+  the Tightrope's keystone and its barrier.
   The Ice demon's braziers show how much kindling each holds and how long it has left.
 - Fire spells hit the Ice demon twice as hard, as in OSRS.
 - Every boss and puzzle room you clear in the Chambers of Xeric levels you up three times: its
