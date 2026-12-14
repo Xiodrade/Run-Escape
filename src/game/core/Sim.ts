@@ -645,8 +645,14 @@ const RELOCATE_DISTANCE = 34;
 // them too: its way round is longer than the field's window (FLOW_FIELD_SIZE), so it was walking
 // straight at them into whatever's between (Barrows' mounds, the Desert's, Kourend's)
 const UNREACHABLE_RELOCATE_TICKS = 3 * TICKS_PER_SECOND;
-// A raid's room, cleared: seconds to gather what's on the ground before the next
-const RAID_CLEARED_SECONDS = 2;
+// A raid's room, cleared: seconds to gather what's on the ground before the next, and before the
+// supply chest's screen comes up over it. Players asked for the loot to fly to them: it did, but
+// behind the chest's screen, which paused the run as the room cleared, and then for 2 seconds
+const RAID_CLEARED_SECONDS = 3;
+const RAID_SHOP_DELAY_SECONDS = 1.5;
+// How fast what's on the floor flies to the party once a raid room's cleared or a Tombs path's
+// boss is beaten (attractAllPickups)
+const CLEARED_PICKUP_SPEED = 0.15;
 // The waves a raid's room has at the least (RaidDef.minWaveSeconds)
 const RAID_MIN_WAVE_SECONDS = 60;
 // How close to a raid hall's teleporter asks to use it (tiles from its middle; it's 2 by 2 and solid)
@@ -2500,6 +2506,8 @@ export class Sim {
     raidStageTick = 0;
     // Who's still to have their turn at a cleared room's supply chest
     private raidShopQueue: number[] = [];
+    // When the supply chest opens after a room's cleared (RAID_SHOP_DELAY_SECONDS)
+    private raidShopTick?: number;
     // The hall's teleporter: uses left this raid, and whether walking up to it asks again (only
     // once whoever it asked has stepped away)
     raidTeleportsLeft = 0;
@@ -9300,15 +9308,18 @@ export class Sim {
                 }
                 this.clearBossAttacks();
                 this.enemyProjectiles = [];
-                for (const pickup of this.pickups) {
-                    pickup.attracted = true;
-                    pickup.speed = Math.max(pickup.speed, 0.15);
-                }
+                this.attractAllPickups();
                 this.scoreRaidRoom();
-                // Each player's turn at the supply chest, before the next room
+                // Each player's turn at the supply chest, before the next room, once the floor's
+                // had a moment to fly in
                 this.raidShopQueue = this.heroes
                     .filter((hero) => this.isUp(hero))
                     .map((hero) => hero.index);
+                this.raidShopTick = this.tick + secondsToTicks(RAID_SHOP_DELAY_SECONDS);
+            }
+        } else if (this.raidShopTick !== undefined) {
+            if (this.tick >= this.raidShopTick) {
+                this.raidShopTick = undefined;
                 this.openNextRaidShop();
             }
         } else if (this.tick - this.raidStageTick >= RAID_CLEARED_SECONDS * TICKS_PER_SECOND) {
@@ -9828,6 +9839,9 @@ export class Sim {
         const boss = this.enemies.find((e) => e.uid === fight.uid);
         if (!boss || boss.dead) {
             fight.beatenTick = this.tick;
+            // What's on the floor flies in before the Nexus (players asked: it was all gathered at
+            // the move, or left beside them there, never seen coming)
+            this.attractAllPickups();
             this.emit({ type: "notice", message: "The path is done. Back to the Nexus..." });
             return;
         }
@@ -14878,6 +14892,7 @@ export class Sim {
         this.raidRoomStartTick = this.tick;
         this.raidBossDueTick = this.tick + this.raidWaveLength(index) * TICKS_PER_SECOND;
         this.raidShopQueue = [];
+        this.raidShopTick = undefined;
         this.eventIndex = 0;
         this.spawnAccumulator = 0;
         this.endPuzzleCold();
@@ -16150,6 +16165,14 @@ export class Sim {
             brought: puzzle.brought,
             trips: this.tightropeTrips(puzzle.def),
         };
+    }
+
+    // Everything on the floor flies to whoever's nearest, caskets and power-ups too: a room cleared
+    private attractAllPickups(): void {
+        for (const pickup of this.pickups) {
+            pickup.attracted = true;
+            pickup.speed = Math.max(pickup.speed, CLEARED_PICKUP_SPEED);
+        }
     }
 
     // Bones and coins still on the hall's floor when the boss comes would be lost, as the party

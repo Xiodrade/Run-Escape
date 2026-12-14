@@ -2310,8 +2310,10 @@ stays off.
 `MapDef.raid` makes a map a raid: rooms in `content/raids.ts`, each with its waves, its boss and
 where things are. `Sim.stepRaid` runs them: a room's waves until its boss is due, then the party's
 moved into its boss room (`startRaidBoss`, `moveParty`), and once the boss is down the room's scored
-(`scoreRaidRoom`), each player gets the supply chest (`openNextRaidShop`, an event offer paid in
-raid points) and the next room starts. The last room's boss is the final boss, and its chest
+(`scoreRaidRoom`), everything on its floor flies to the nearest player (`attractAllPickups`, as it
+does once a Tombs path's boss is beaten), each player gets the supply chest a moment later
+(`openNextRaidShop`, an event offer paid in raid points, after `RAID_SHOP_DELAY_SECONDS` so the
+loot's seen coming: it was behind the chest's screen) and the next room starts. The last room's boss is the final boss, and its chest
 (`openRaidChest`) goes on the result. Raid wins are kept by the save like a campaign map's; hard
 opens after one, endless never does, and expert mode (`SimOptions.expert`, solo only for now) after
 a hard one. Expert's chest gives one of Lil' Zik's looks each clear (`isEveryTimeTrophy`) till
