@@ -140,6 +140,32 @@ function killBosses(sim: Sim): void {
     sim.step();
 }
 
+// The bosses killed, and on till the supply chest comes up: a moment after, so the floor's seen
+// flying in first (players asked for it). A casket or a level up that comes in meanwhile is taken,
+// as toRoomSecond takes them.
+// emptyFloor: nothing left lying to fly in meanwhile, the bosses' drops too
+function killBossesToChest(sim: Sim, emptyFloor = false): void {
+    killBosses(sim);
+    expect(sim.state).not.toBe("event");
+    for (let i = 0; i < 2 * TICKS_PER_SECOND && sim.state !== "event"; i++) {
+        sim.player.invulnerable = 1e6;
+        if (emptyFloor) {
+            sim.pickups = [];
+        }
+        for (const hero of sim.heroes) {
+            sim.as(hero.index, () => {
+                if (sim.state === "levelUp" && sim.choices.length > 0) {
+                    sim.choose(0);
+                }
+                if (sim.state === "chest" && sim.chests.length > 0) {
+                    sim.resolveChest("take");
+                }
+            });
+        }
+        sim.step();
+    }
+}
+
 describe("raids", () => {
     it("brings what's left on the hall's floor to the boss, but not caskets", () => {
         const sim = raid();
@@ -583,7 +609,9 @@ describe("raids", () => {
     it("opens the supply chest once a room's cleared, paid for in raid points", () => {
         const sim = raid();
         toRoomSecond(sim, 31);
-        killBosses(sim);
+        // Nothing on the floor to fly in before the chest: only the room's coins below
+        sim.pickups = [];
+        killBossesToChest(sim, true);
         expect(sim.state).toBe("event");
         expect(sim.offer?.def.id).toBe("raid_supplies");
         // Down at once, and nothing taken
@@ -617,6 +645,28 @@ describe("raids", () => {
         sim.leaveEvent();
         expect(sim.state).toBe("playing");
         expect(sim.raidStage).toBe("cleared");
+    });
+
+    it("has the floor fly in before the supply chest comes up (players asked)", () => {
+        const sim = raid();
+        toRoomSecond(sim, 31);
+        sim.dropPickup("coins", sim.player.x + 6, sim.player.y, 5);
+        const coin = sim.pickups[sim.pickups.length - 1];
+        killBosses(sim);
+        // Flying, and no chest over it yet
+        expect(coin.attracted).toBe(true);
+        expect(sim.state).not.toBe("event");
+        let ticks = 0;
+        for (; ticks < 3 * TICKS_PER_SECOND && sim.state !== "event"; ticks++) {
+            sim.player.invulnerable = 1e6;
+            if (sim.state === "chest") {
+                sim.resolveChest("take");
+            }
+            sim.step();
+        }
+        expect(sim.offer?.def.id).toBe("raid_supplies");
+        expect(ticks).toBeGreaterThan(TICKS_PER_SECOND);
+        expect(ticks).toBeLessThan(2 * TICKS_PER_SECOND);
     });
 
     it("leaves nothing on the ground in a room the party's left", () => {
@@ -1950,7 +2000,7 @@ describe("raid teleporters", () => {
         sim.chooseEventOption(0);
         killBosses(sim);
         expect(sim.raidStage).toBe("cleared");
-        toRoomSecond(sim, 8);
+        toRoomSecond(sim, 9);
         expect(sim.raidRoom).toBe(1);
         // 50 seconds of waves, as it'd have had without the teleport
         expect(sim.timeLeftForBoss).toBeGreaterThan(49);
@@ -2082,7 +2132,7 @@ describe("raids in co-op", () => {
         const sim = partyRaid(3);
         toBoss(sim);
         sim.leave(1);
-        killBosses(sim);
+        killBossesToChest(sim);
         expect(sim.offer?.hero).toBe(0);
         sim.as(0, () => sim.leaveEvent());
         // Player 2 is next: player 1's gone
@@ -2094,7 +2144,7 @@ describe("raids in co-op", () => {
     it("goes on to the next player's turn if one leaves during theirs", () => {
         const sim = partyRaid(3);
         toBoss(sim);
-        killBosses(sim);
+        killBossesToChest(sim);
         expect(sim.offer?.hero).toBe(0);
         sim.leave(0);
         expect(sim.offer?.hero).toBe(1);

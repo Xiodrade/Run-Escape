@@ -3,6 +3,14 @@
 What's changed in Run Escape, newest first. The game shows this on its title screen too (click
 the version in the corner).
 
+## Unreleased
+
+### Changed
+
+- Raid loot, by Okaeri: once a Theatre of Blood or Chambers of Xeric room is cleared, what's on
+  its floor flies to you before the supply chest comes up, and once a Tombs of Amascut path's
+  boss is beaten, its floor's loot flies to you before you're taken back to the Nexus.
+
 ## 0.42.0 - 2026-12-14
 
 ### Added

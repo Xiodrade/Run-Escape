@@ -541,6 +541,9 @@ describe("the Apmeken room", () => {
         seconds(sim, 0.2, { x: 1036.5, y: 1028.5 });
         const baba = sim.enemies.find((e) => e.def.id === "ba_ba" && !e.dead)!;
         expect(baba).toBeDefined();
+        // Something on her floor, to fly in once she's beaten (players asked)
+        sim.dropPickup("coins", 1046.5, 1028.5, 5);
+        const coin = sim.pickups[sim.pickups.length - 1];
         // She's fought in phases, her rolling stones at each: hit till she's down
         for (let i = 0; i < 5000 && !baba.dead; i++) {
             sim.player.invulnerable = 1e6;
@@ -551,6 +554,8 @@ describe("the Apmeken room", () => {
             sim.step();
         }
         expect(baba.dead).toBe(true);
+        sim.step();
+        expect(coin.attracted || coin.value < 0).toBe(true);
         // Hurt as it ends: healed to full on the way out
         sim.player.hp = 1;
         // Its death plays out, then back to the Nexus (nothing holding the player meanwhile)
