@@ -23,15 +23,24 @@ import { getEnemy } from "../content/enemies";
 import { passiveExamine, weaponExamine } from "../content/examine";
 import { BlessingId, CAMP_SECONDS, GAUNTLET_FIGHTS, isGauntletOrder } from "../content/gauntlet";
 import {
+    EMPTY_HOUSE,
     HOUSE_MAP_ID,
+    HOUSE_ROOM_KINDS,
+    HouseHotspot,
+    HouseState,
     cleanHouse,
+    getHouseDoorAt,
     getHouseHiddenLocs,
+    getHouseHotspot,
+    getHouseHotspotAt,
     getHousePets,
-    getHousePieceAt,
     getHouseResidents,
     getHouseTier,
     getNextHousePrice,
-    houseFurnitureName,
+    hotspotKey,
+    houseHotspotName,
+    houseRoomDescription,
+    houseRoomName,
     houseTierName,
 } from "../content/house";
 import { INVADER_BY_ID } from "../content/invaders";
@@ -147,6 +156,7 @@ import {
     RunSummary,
     SaveData,
     SaveStore,
+    addHouseRoom,
     beatsMap,
     buildHouseTier,
     buyArmouryUpgrade,
@@ -194,7 +204,14 @@ import {
 } from "../render/CameraRig";
 import { CameraReach, GameFrameHandler, GameWebGLRenderer } from "../render/GameWebGLRenderer";
 import { ScreenFilter } from "../render/ScreenFilters";
-import { getRecipe, installRecipe } from "../scaperune/squares";
+import { HOUSE_ROOM_BY_ID, houseRecipe } from "../scaperune/maps/playerHouse";
+import {
+    buildRecipeSquares,
+    createBuildContext,
+    getRecipe,
+    installRecipe,
+    markRecipeInstalled,
+} from "../scaperune/squares";
 import { BLESSING_COLOR, getBlessingViews } from "./BlessingViews";
 import { OVERHEAD_GAP, OVERHEAD_SCALE } from "./BossFightView";
 import {
@@ -243,6 +260,7 @@ import {
     CombatTrackView,
     CombatView,
     GameStore,
+    HousePieceView,
     HudNumbers,
     HudView,
     MenuScreen,
@@ -1113,8 +1131,12 @@ export class GameClient implements GameFrameHandler {
     // The pets living in the house this run's in (content/house.ts): the player's, or the co-op
     // host's, each at its spot
     private houseResidents: ReturnType<typeof getHouseResidents> = [];
-    // The house's hidden locs, and the house they're for (houseHiddenLocs)
-    private houseHidden?: { house: Sim["house"]; locs: number[] };
+    // The house's hidden locs, and the house and mode they're for (houseHiddenLocs)
+    private houseHidden?: { house: Sim["house"]; build: boolean; locs: number[] };
+    // Build mode in the house: its placeholders shown, and its prompts to build
+    private houseBuildMode = false;
+    // The rooms the house's map squares were last built for (installHouse)
+    private houseLayout?: string;
     private attractTick = 0;
     private attractYaw = 0;
     private display = loadDisplaySettings();
@@ -1464,25 +1486,74 @@ export class GameClient implements GameFrameHandler {
     }
 
     // Buys a piece in the Wardrobe's store
-    // The house's piece the player's by, for the HUD's prompt. A co-op guest's is the host's
-    // house, which only the host builds.
+    // Whether this player builds in the house they're in: their own (not a co-op guest's)
+    private ownsHouse(): boolean {
+        return this.sim?.map.house === true && !(this.coopRun && !this.coopRun.isHost);
+    }
+
+    // The hotspot the player's by in build mode, for the HUD's prompt
     private getHouseView(sim: Sim): HudNumbers["house"] {
-        const piece = getHousePieceAt(sim.player.x, sim.player.y);
-        if (!piece) {
+        // A doorway's prompt comes first, in its doorway
+        if (!this.houseBuildMode || this.getHouseDoor(sim)) {
             return undefined;
         }
-        const tier = getHouseTier(sim.house, piece.id);
+        const at = getHouseHotspotAt(sim.house, sim.player.x, sim.player.y);
+        return at && this.getHousePiece(sim, at.key, at.hotspot);
+    }
+
+    // The empty slot a doorway the player's by leads to, in build mode: rooms are added in a
+    // house of one's own, alone (the map's built again for them)
+    private getHouseDoor(sim: Sim): HudNumbers["houseDoor"] {
+        const door =
+            this.houseBuildMode && !this.coopRun
+                ? getHouseDoorAt(sim.house, sim.player.x, sim.player.y)
+                : undefined;
+        return (
+            door && {
+                ...door,
+                rooms: HOUSE_ROOM_KINDS.filter((kind) => kind.id !== "garden").map((kind) => ({
+                    id: kind.id,
+                    name: houseRoomName(kind),
+                    description: houseRoomDescription(kind),
+                    price: kind.price,
+                    afford: this.save.coins >= kind.price,
+                })),
+            }
+        );
+    }
+
+    // Every room of the house this run's in and its hotspots, for the pause menu's House tab
+    getHouseList(): { name: string; pieces: HousePieceView[] }[] {
+        const sim = this.sim;
+        if (!sim?.map.house) {
+            return [];
+        }
+        return sim.house.rooms
+            .map((room) => {
+                const kind = HOUSE_ROOM_BY_ID.get(room.kind)!;
+                return {
+                    name: houseRoomName(kind),
+                    pieces: kind.hotspots.map((hotspot) =>
+                        this.getHousePiece(sim, hotspotKey(room, hotspot.id), hotspot),
+                    ),
+                };
+            })
+            .filter((room) => room.pieces.length > 0);
+    }
+
+    private getHousePiece(sim: Sim, key: string, hotspot: HouseHotspot): HousePieceView {
+        const tier = getHouseTier(sim.house, key);
         const room = this.coop.room;
         const host =
             this.coopRun && !this.coopRun.isHost
                 ? (room?.members.find((m) => m.id === room.hostId)?.name ?? "")
                 : undefined;
-        const price = host === undefined ? getNextHousePrice(sim.house, piece) : undefined;
+        const price = host === undefined ? getNextHousePrice(sim.house, key) : undefined;
         return {
-            id: piece.id,
-            name: houseFurnitureName(piece),
-            built: tier >= 0 ? houseTierName(piece, tier) : undefined,
-            next: price !== undefined ? houseTierName(piece, tier + 1) : undefined,
+            id: key,
+            name: houseHotspotName(hotspot),
+            built: tier >= 0 ? houseTierName(hotspot, tier) : undefined,
+            next: price !== undefined ? houseTierName(hotspot, tier + 1) : undefined,
             price,
             afford: price !== undefined && this.save.coins >= price,
             host,
@@ -1491,31 +1562,85 @@ export class GameClient implements GameFrameHandler {
 
     // Into the player's house, to walk round and build (content/house.ts)
     visitHouse(): void {
+        this.houseBuildMode = false;
         void this.startRun(HOUSE_MAP_ID);
     }
 
-    // Builds a piece of the house to its next tier, there and then (in co-op, the host's alone:
+    // Build mode on or off: the placeholders show, and walking up to one builds it
+    toggleHouseBuild(): void {
+        if (this.ownsHouse()) {
+            this.houseBuildMode = !this.houseBuildMode;
+            this.sounds.click();
+        }
+    }
+
+    // Builds a hotspot of the house to its next tier, there and then (in co-op, the host's alone:
     // the build goes to everyone's copy as an action)
-    buildHouse(pieceId: string): boolean {
+    buildHouse(key: string): boolean {
         if (
-            !this.sim?.map.house ||
-            (this.coopRun && !this.coopRun.isHost) ||
-            !buildHouseTier(this.save, pieceId)
+            !this.ownsHouse() ||
+            !getHouseHotspot(this.sim!.house, key) ||
+            !buildHouseTier(this.save, key)
         ) {
             this.sounds.denied();
             return false;
         }
         this.sounds.buy();
         this.persist();
-        this.act({ kind: "house", id: pieceId, tier: getHouseTier(this.save.house, pieceId) });
+        this.act({ kind: "house", id: key, tier: getHouseTier(this.save.house, key) });
         return true;
     }
 
-    // The house's tiers left unbuilt, hidden: a new list only when the house changes, as each new
-    // one reloads the map square it's in (setHiddenLocs)
+    // Adds a room where the doorway the player's by leads, and walks them back in where they
+    // stood, with the house's map built again for it
+    addHouseRoom(kind: string): boolean {
+        const sim = this.sim;
+        const door =
+            sim && this.houseBuildMode && !this.coopRun
+                ? getHouseDoorAt(sim.house, sim.player.x, sim.player.y)
+                : undefined;
+        if (!sim || !door || !addHouseRoom(this.save, kind, door.x, door.y)) {
+            this.sounds.denied();
+            return false;
+        }
+        this.sounds.buy();
+        this.persist();
+        const at = { x: sim.player.x, y: sim.player.y };
+        this.leaveRun();
+        void this.startRun(HOUSE_MAP_ID, false, undefined, undefined, false, at);
+        return true;
+    }
+
+    // The house's map squares built for its rooms, replacing the last house's where it's changed
+    private async installHouse(house: HouseState): Promise<void> {
+        const layout = JSON.stringify(house.rooms);
+        if (layout === this.houseLayout) {
+            return;
+        }
+        const recipe = houseRecipe(house.rooms);
+        const context = createBuildContext(
+            this.mapViewer.mapFileLoader,
+            this.mapViewer.locTypeLoader,
+        );
+        await this.mapViewer.addCustomMapSquares(buildRecipeSquares(recipe, context));
+        // So loadGrid's installRecipe doesn't put the map's every-room showcase over it
+        markRecipeInstalled(recipe.id);
+        this.renderer.clearMaps();
+        this.forgetGrid(HOUSE_MAP_ID);
+        this.houseLayout = layout;
+    }
+
+    // The house's tiers left unbuilt (and its placeholders out of build mode), hidden: a new list
+    // only when the house or the mode changes, as each new one reloads the map squares it's in
+    // (setHiddenLocs)
     private houseHiddenLocs(house: Sim["house"]): number[] {
-        if (!this.houseHidden || this.houseHidden.house !== house) {
-            this.houseHidden = { house, locs: getHouseHiddenLocs(house) };
+        const build = this.houseBuildMode;
+        if (
+            !this.houseHidden ||
+            this.houseHidden.house !== house ||
+            this.houseHidden.build !== build
+        ) {
+            this.houseHidden = { house, build, locs: getHouseHiddenLocs(house, build) };
         }
         return this.houseHidden.locs;
     }
@@ -2211,7 +2336,7 @@ export class GameClient implements GameFrameHandler {
             }),
             ...(remixes.length > 0 && { remixes }),
             ...(isInvasionOpen(this.save.mapVictories) && { invasions: true }),
-            ...(map.house && this.save.house && { house: this.save.house }),
+            ...(map.house && { house: this.save.house ?? EMPTY_HOUSE }),
             ...(map.house && { housePets: getHousePets(this.save.trophies) }),
             heroes: room.members.map((member) => ({
                 id: member.id,
@@ -2833,6 +2958,8 @@ export class GameClient implements GameFrameHandler {
         gauntlet?: GauntletRun,
         vault?: VaultRun,
         atLair = false,
+        // Where to stand in the house, back in after a room's added (addHouseRoom)
+        houseAt?: { x: number; y: number },
     ): Promise<void> {
         if (vault) {
             mapId = vault.mapId;
@@ -2882,9 +3009,13 @@ export class GameClient implements GameFrameHandler {
                     : rollInvasion(map, seed, hard, remixes)
                 : undefined;
         const awakened = plain && !endless && snapshot.awaken && canAwaken(this.save, mapId);
+        const house = this.save.house ?? EMPTY_HOUSE;
         this.houseResidents = map.house
-            ? getHouseResidents(getHousePets(this.save.trophies), [pet])
+            ? getHouseResidents(house, getHousePets(this.save.trophies), [pet])
             : [];
+        if (map.house) {
+            await this.installHouse(house);
+        }
         // The house's pets are baked with the player's own
         const baked = [pet, ...this.houseResidents.map((resident) => resident.id)];
         if (
@@ -2894,7 +3025,7 @@ export class GameClient implements GameFrameHandler {
         }
         this.runVault = vault?.key;
         usePortableMath(false);
-        const spawn = (atLair && getRetryLair(map)?.start) || map.spawn;
+        const spawn = houseAt ?? ((atLair && getRetryLair(map)?.start) || map.spawn);
         const sim = new Sim({
             grid: this.grid,
             mapId,
@@ -2935,7 +3066,7 @@ export class GameClient implements GameFrameHandler {
             sim.spawnEnemy(getEnemy("goblin"), "normal");
         }
         if (map.house) {
-            sim.house = this.save.house ?? {};
+            sim.house = house;
         }
         this.enterRun(sim, [pet], [this.save.look], cinematic);
     }
@@ -2994,10 +3125,14 @@ export class GameClient implements GameFrameHandler {
         const invasion = game.invasions
             ? rollInvasion(getMap(game.mapId), game.seed, game.hard, game.remixes ?? [])
             : undefined;
-        // The host's house's pets, those not following anyone
+        // The host's house, and its pets not following anyone
+        const house = cleanHouse(game.house) ?? EMPTY_HOUSE;
         this.houseResidents = getMap(game.mapId).house
-            ? getHouseResidents(game.housePets, pets)
+            ? getHouseResidents(house, game.housePets, pets)
             : [];
+        if (getMap(game.mapId).house) {
+            await this.installHouse(house);
+        }
         if (
             !(await this.travelTo(
                 game.mapId,
@@ -3053,7 +3188,7 @@ export class GameClient implements GameFrameHandler {
             focus,
         });
         if (map.house) {
-            sim.house = cleanHouse(game.house) ?? {};
+            sim.house = house;
         }
         this.runVault = game.vault && parseWeekKey(game.vault) ? game.vault : undefined;
         const heroes = new Map(game.heroes.map((hero, i) => [hero.id, i]));
@@ -6003,6 +6138,8 @@ export class GameClient implements GameFrameHandler {
             },
             objective: getObjectiveView(sim),
             house: sim.map.house ? this.getHouseView(sim) : undefined,
+            houseDoor: sim.map.house ? this.getHouseDoor(sim) : undefined,
+            houseBuild: this.ownsHouse() ? { on: this.houseBuildMode } : undefined,
             tombsWave:
                 sim.tombsRoom && !sim.tombsRoom.boss
                     ? sim.tombsRoom.het

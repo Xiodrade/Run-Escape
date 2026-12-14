@@ -66,6 +66,7 @@ import {
     HARD_XP,
     getHardScale,
 } from "../content/hard";
+import { EMPTY_HOUSE, HouseState, getHouseBoxes, getHouseHotspot } from "../content/house";
 import { INVADER_BY_ID, PocketKind } from "../content/invaders";
 import {
     INVASION,
@@ -2385,8 +2386,24 @@ export class Sim {
     // Times the party's died in the Tombs (each a room started over)
     tombsDeaths = 0;
     // The house's tiers (content/house.ts), on its map: the player's own, or the co-op host's.
-    // Looks only, so it's in no hash; a new object at each build, for the client's hidden locs
-    house: Readonly<Record<string, number>> = {};
+    // In no hash; a new object at each build, for the client's hidden locs. What's built blocks
+    // (syncObjectCollision), the same frame on every co-op copy.
+    private houseTiers: Readonly<HouseState> = EMPTY_HOUSE;
+    get house(): Readonly<HouseState> {
+        return this.houseTiers;
+    }
+    set house(house: Readonly<HouseState>) {
+        this.houseTiers = house;
+        if (this.map.house) {
+            this.syncObjectCollision();
+            // Out of a piece built where they stand
+            for (const hero of this.heroes) {
+                const spot = findFreeSpot(this.grid, hero.player.x, hero.player.y, PLAYER_RADIUS);
+                hero.player.x = spot.x;
+                hero.player.y = spot.y;
+            }
+        }
+    }
     // The Scabaras room's puzzles all solved this run: what unlocks its puzzle helper
     // (SaveData.scabarasBeaten)
     scabarasBeaten = false;
@@ -4243,10 +4260,12 @@ export class Sim {
 
     // A piece of the house built to a tier (lockstep's "house" action, already cleaned)
     buildHouse(id: string, tier: number): boolean {
-        if (!this.map.house) {
+        const found = this.map.house ? getHouseHotspot(this.house, id) : undefined;
+        if (!found) {
             return false;
         }
-        this.house = { ...this.house, [id]: tier };
+        const built = Math.min(tier, found.hotspot.tiers.length - 1);
+        this.house = { ...this.house, built: { ...this.house.built, [id]: built } };
         return true;
     }
 
@@ -29001,8 +29020,8 @@ export class Sim {
         this.syncObjectCollision();
     }
 
-    // What the run stands on the map that blocks: the cold's braziers (out of the realm), and the
-    // floor's rubble that's lying there (FloorDef.rubble)
+    // What the run stands on the map that blocks: the cold's braziers (out of the realm), the
+    // floor's rubble that's lying there (FloorDef.rubble), and the house's built pieces
     private syncObjectCollision(): void {
         const cold = this.cold;
         const size = cold?.def.braziers.size ?? 0;
@@ -29015,6 +29034,7 @@ export class Sim {
                 y1: y + size,
             })),
             ...this.rubbleBoxes(),
+            ...(this.map.house ? getHouseBoxes(this.houseTiers) : []),
         ]);
     }
 

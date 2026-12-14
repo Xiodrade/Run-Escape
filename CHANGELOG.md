@@ -23,10 +23,11 @@ the version in the corner).
 - A raid's chest shows your chance of a unique on Challenge Mode too, and says so when there's
   nothing left in it you haven't found.
 
-- Your own house, by Okaeri: a House tile on the title screen takes you in to walk round and
-  build furniture with your banked coins, from a clay fireplace and oak cape rack up to marble and
-  magic, a tier at a time. It's for looks only. Every pet you've found lives there, and you can
-  pick it in a co-op room to show your friends round while you build.
+- Your own house, by Okaeri: a House tile on the title screen takes you into a garden and a
+  parlour. Turn on build mode to see every furniture space, build there with your banked coins and
+  upgrade a tier at a time, and add rooms through the doorways: a kitchen, a dining room, a
+  menagerie where every pet you've found lives, a costume room and a trophy hall. It's for looks
+  only, and you can pick it in a co-op room to show your friends round while you build.
 
 ### Changed
 

@@ -107,6 +107,9 @@ export class SceneBuilder {
         smoothUnderlays: boolean = false,
         locLoadType: LocLoadType = LocLoadType.MODELS,
         tileModels: boolean = true,
+        // Locs never put in the scene (the house's unbuilt tiers): a tile holds 5 at most, so
+        // hidden ones would crowd out what's shown
+        leftOut?: (id: number, tileX: number, tileY: number) => boolean,
     ): Scene {
         const scene = new Scene(Scene.MAX_LEVELS, sizeX, sizeY);
 
@@ -158,7 +161,7 @@ export class SceneBuilder {
                 }
                 const offsetX = mx * Scene.MAP_SQUARE_SIZE - baseX;
                 const offsetY = my * Scene.MAP_SQUARE_SIZE - baseY;
-                this.decodeLocs(scene, locData, offsetX, offsetY, locLoadType);
+                this.decodeLocs(scene, locData, offsetX, offsetY, locLoadType, leftOut);
             }
         }
 
@@ -387,6 +390,7 @@ export class SceneBuilder {
         offsetX: number,
         offsetY: number,
         locLoadType: LocLoadType,
+        leftOut?: (id: number, tileX: number, tileY: number) => boolean,
     ): void {
         const buffer = new ByteBuffer(data);
 
@@ -416,7 +420,8 @@ export class SceneBuilder {
                     sceneX > 0 &&
                     sceneY > 0 &&
                     sceneX < scene.sizeX - 1 &&
-                    sceneY < scene.sizeY - 1
+                    sceneY < scene.sizeY - 1 &&
+                    leftOut?.(id, sceneX, sceneY) !== true
                 ) {
                     let transformedLevel = level;
                     if ((scene.tileRenderFlags[1][sceneX][sceneY] & 2) === 2) {

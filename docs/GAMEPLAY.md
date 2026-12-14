@@ -1262,14 +1262,28 @@ version and how to run it.
   Its Weapons and Passives tabs also show their effects, levels and unlock tasks for planning a
   build. Weapons are grouped by combat style; shared weapons and all passives can be offered to
   any style. Evolution results remain hidden until made, as in the Collection log.
-- The **House** (on the title screen) is yours to walk round and furnish with banked coins.
-  Walk up to a piece's spot and build it, then upgrade it a tier at a time: a fireplace (clay to
-  marble), a table (wood to opulent), benches (wooden to teak), a cape rack (oak to magic) and a
-  wardrobe (oak to gilded). Every piece's tiers cost the same, from 2,500 coins for the first to
-  750,000 for a sixth. It's for looks only: nothing in it changes a run, and a walk round it
-  isn't one. A co-op room can pick it too: everyone walks round the host's house, the host builds,
-  and the host's Leave house takes everyone back to the room. Every pet you've found lives there
-  too, ambling round the hall (the one following you stays with you).
+- The **House** (on the title screen) is yours to walk round and build with banked coins, as
+  Construction is. It starts as a garden and a parlour. **Build mode** (its button by the hero's)
+  shows every furniture space as its placeholder: walk up to one to build it, then upgrade it a
+  tier at a time. Out of build mode an empty space is open floor. At a doorway to nothing yet,
+  build mode adds a room there:
+
+    | Room         | Coins   | What's in it                                                  |
+    | ------------ | ------- | ------------------------------------------------------------- |
+    | Garden       | Free    | A centrepiece (exit portal to Greenman statue), trees, plants |
+    | Parlour      | 10,000  | Armchairs, bookcases, a fireplace                             |
+    | Kitchen      | 15,000  | A stove, a larder, a sink, a table, a barrel                  |
+    | Dining room  | 25,000  | A long table, benches, a fireplace, a bell-pull               |
+    | Menagerie    | 50,000  | A pet house, a feeder, a scratching post, a pet list          |
+    | Costume room | 75,000  | A magic wardrobe, a cape rack, cases, chests, a toy box       |
+    | Trophy hall  | 100,000 | Mounted heads and fish, armour stands, a rune case            |
+
+    A piece's tiers run from 2,500 coins for its first to 750,000 for its last, however many it
+    has. Every pet you've found lives in your menageries (the one following you stays with you).
+    It's for looks only: nothing in it changes a run, and a walk round it isn't one. A co-op room
+    can pick it too: everyone walks round the host's house, the host builds its furniture, and the
+    host's Leave house takes everyone back to the room. Rooms are added in your own house alone.
+
 - The **Wardrobe** (on the title screen) is how you look, on every adventurer. Appearance picks a
   body (type A or B), its hair, jaw and the rest of the body's styles, and the hair, top, legs,
   boots and skin colours, on the body alone so you can see it, or Random picks the lot. Drag the

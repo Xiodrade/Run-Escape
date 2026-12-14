@@ -117,7 +117,8 @@ go stale. Add anything that cost you time to work out.
 | Combat Achievements: tasks, tiers, coins, rewards      | `src/game/content/combatTasks.ts`                                      |
 | What follows a run's Combat Achievements               | `src/game/core/CombatTracker.ts`                                       |
 | The Wardrobe: body, outfit, its store of pieces        | `content/wardrobe.ts`, `ui/WardrobeScreen.tsx`, `docs/DEVELOPMENT.md`  |
-| The house: its furniture, tiers, prices, hidden locs   | `content/house.ts`, `maps/playerHouse.ts`, `player-owned-house.md`     |
+| The house: rooms, hotspots, tiers, prices, build mode  | `content/house.ts`, `maps/houseRooms.ts`, `maps/playerHouse.ts`        |
+| The house's design, and how its map is built           | `docs/design/player-owned-house.md`, `GameClient.installHouse`         |
 | The house in co-op: the host's, built by the host      | `Sim.house`, lockstep's `house` action, `GameStart.house`              |
 | The store's pieces and kits, from the cache            | `scripts/cache/cosmetics.ts` (writes `content/cosmeticItems.ts`)       |
 | The Customisable max cape: its parts and presets       | `content/maxCape.ts`, `PlayerAppearance.recolors`, `recolorAtOnce`     |

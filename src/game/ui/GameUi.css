@@ -3186,6 +3186,43 @@
     color: var(--ui-subtle, #c8c8c8);
 }
 
+/* The rooms to add at a doorway (HouseDoorPrompt): a column of buttons, each a room's name and
+   price over what's in it */
+.ui-house-rooms > .ui-button {
+    pointer-events: auto;
+}
+
+.ui-house-room {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    width: min(360px, 90vw);
+    text-align: left;
+}
+
+.ui-house-room-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.ui-house-room-desc {
+    font-family: "OSRS Small", sans-serif;
+    font-size: 14px;
+    color: var(--ui-white);
+    text-shadow: 1px 1px 0 #000;
+}
+
+/* Build mode's switch, with the hero's own buttons */
+.ui-house-mode {
+    pointer-events: auto;
+}
+
+.ui-house-mode-on {
+    color: var(--ui-green, #0f0);
+}
+
 .ui-raid-objective {
     position: absolute;
     top: 70px;
@@ -3736,6 +3773,15 @@
 
 .ui-pause-detail {
     color: var(--ui-white);
+}
+
+.ui-pause-house .ui-pause-name {
+    min-width: 8em;
+}
+
+.ui-pause-house-room {
+    margin: 10px 0 2px;
+    color: var(--ui-orange, #ff981f);
 }
 
 .ui-pause-item .ui-pause-detail {

@@ -23,7 +23,16 @@ import {
     gauntletOrderKey,
     isGauntletOrder,
 } from "../content/gauntlet";
-import { HOUSE_FURNITURE, cleanHouse, getHouseTier, getNextHousePrice } from "../content/house";
+import {
+    EMPTY_HOUSE,
+    HOUSE_ROOM_KINDS,
+    HouseState,
+    cleanHouse,
+    getHouseTier,
+    getNextHousePrice,
+    getOldHouseRefund,
+    withHouseRoom,
+} from "../content/house";
 import { INVADER_BY_ID } from "../content/invaders";
 import {
     InvocationPreset,
@@ -217,8 +226,9 @@ export type SaveData = {
     // The Wardrobe (content/wardrobe.ts): the pieces bought in its store, by item id, and the body
     // and outfit worn on every adventurer
     cosmetics?: number[];
-    // The player-owned house (content/house.ts): each piece's id to the tier it's built to
-    house?: Record<string, number>;
+    // The player-owned house (content/house.ts): its rooms where they stand, and each hotspot's
+    // tier
+    house?: HouseState;
     look?: WardrobeLook;
     // Outfits kept under a name, to put on again in one go
     outfits?: SavedOutfit[];
@@ -622,6 +632,9 @@ export function migrateSave(raw: unknown): SaveData {
     if (house) {
         save.house = house;
     }
+    // The first house was one hall of furniture (pieces to tiers, on the playtest site): rooms
+    // came in its place, so what it cost comes back
+    save.coins += getOldHouseRefund(data.house);
     // A time a Date can hold, or the reminder couldn't tell its day
     const exported = data.lastExported;
     if (typeof exported === "number" && exported > 0 && !isNaN(new Date(exported).getTime())) {
@@ -749,16 +762,29 @@ export function isPieceForSale(save: SaveData, objId: number): boolean {
     return !unlock || save.trophies.includes(unlock.id);
 }
 
-// Builds a piece of the house to its next tier. False when it can't be (no such piece, at its
-// last tier, or too expensive).
-export function buildHouseTier(save: SaveData, pieceId: string): boolean {
-    const piece = HOUSE_FURNITURE.find((p) => p.id === pieceId);
-    const price = piece && getNextHousePrice(save.house, piece);
-    if (!piece || price === undefined || save.coins < price) {
+// Builds a hotspot of the house to its next tier (`x,y:hotspot`). False when it can't be (no such
+// hotspot, at its last tier, or too expensive).
+export function buildHouseTier(save: SaveData, key: string): boolean {
+    const house = save.house ?? EMPTY_HOUSE;
+    const price = getNextHousePrice(house, key);
+    if (price === undefined || save.coins < price) {
         return false;
     }
     save.coins -= price;
-    save.house = { ...save.house, [piece.id]: getHouseTier(save.house, piece.id) + 1 };
+    save.house = { ...house, built: { ...house.built, [key]: getHouseTier(house, key) + 1 } };
+    return true;
+}
+
+// Adds a room to the house at a free slot beside one. False when it can't be (no such kind, the
+// slot's taken or cut off, or too expensive).
+export function addHouseRoom(save: SaveData, kind: string, x: number, y: number): boolean {
+    const price = HOUSE_ROOM_KINDS.find((k) => k.id === kind && k.id !== "garden")?.price;
+    const house = price !== undefined && withHouseRoom(save.house ?? EMPTY_HOUSE, kind, x, y);
+    if (!house || save.coins < price!) {
+        return false;
+    }
+    save.coins -= price!;
+    save.house = house;
     return true;
 }
 

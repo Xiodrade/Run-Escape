@@ -72,6 +72,11 @@ export function buildRecipeSquares(recipe: MapRecipe, context: BuildContext): Cu
 
 const installed = new Set<string>();
 
+// A recipe put in place another way (the house, built for its rooms), so installRecipe leaves it
+export function markRecipeInstalled(id: string): void {
+    installed.add(id);
+}
+
 // Makes a recipe's squares part of the world, for the renderer, the workers and
 // the minimap. Built on the main thread, once, the first time it's played. Does
 // nothing for a real map.

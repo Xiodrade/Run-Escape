@@ -3389,8 +3389,10 @@ dear), or a refused action would hold up the real one.
 One action is the host's alone: building the house (`{ kind: "house" }`,
 docs/design/player-owned-house.md). The host's coins pay for it, so the host's `CoopRun.receiveUp`
 takes none from a guest, and the relays' checks look only at guests' events, so `actionKey` gives it
-no key. The house's tiers come in the start (`GameStart.house`, the host's) and live on `Sim.house`,
-out of the hashes. A walk round the house has no end, so the host's leaving ends the run for the
+no key. The house (its rooms and each hotspot's tier) comes in the start (`GameStart.house`, the
+host's, cleaned by `cleanHouse`), each guest builds the map squares for its rooms before loading
+(`GameClient.installHouse`), and it lives on `Sim.house`, out of the hashes; what's built blocks,
+the same frame on every copy. Rooms are only added solo: that builds the map again. A walk round the house has no end, so the host's leaving ends the run for the
 room (`coop.end`), and each guest leaves it when the room says it's stopped
 (`CoopLobby.onRunEnded`).
 

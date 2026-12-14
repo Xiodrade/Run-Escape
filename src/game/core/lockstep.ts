@@ -4,7 +4,6 @@
 // who chose what. Everyone applies the same events at the same frames, so
 // their copies of the run stay the same to the bit (see fmath.ts). No DOM
 // here; client/coop sends the frames about.
-import { HOUSE_FURNITURE } from "../content/house";
 import { ChestAction } from "./Loot";
 import { Sim } from "./Sim";
 
@@ -83,12 +82,14 @@ export function cleanAction(value: unknown): CoopAction | undefined {
             return CHEST_ACTIONS.includes(action as ChestAction)
                 ? { kind, action: action as ChestAction }
                 : undefined;
-        case "house": {
-            const piece = HOUSE_FURNITURE.find((p) => p.id === id);
-            return piece && Number.isInteger(tier) && (tier as number) >= 0
-                ? { kind, id: piece.id, tier: Math.min(tier as number, piece.tiers.length - 1) }
+        // A hotspot's key (`x,y:hotspot`); the sim holds it to the house's own (Sim.buildHouse)
+        case "house":
+            return typeof id === "string" &&
+                /^\d,\d:[a-z_]{1,32}$/.test(id) &&
+                Number.isInteger(tier) &&
+                (tier as number) >= 0
+                ? { kind, id, tier: Math.min(tier as number, 15) }
                 : undefined;
-        }
         default:
             return undefined;
     }

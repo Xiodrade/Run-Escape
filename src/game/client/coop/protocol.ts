@@ -1,5 +1,6 @@
 // What the game and the co-op relay (server/coop-relay.mjs) say to each other,
 // as JSON over a WebSocket
+import type { HouseState } from "../../content/house";
 import { WardrobeLook } from "../../content/wardrobe";
 import { CoopAction, FrameEvent } from "../../core/lockstep";
 
@@ -111,7 +112,7 @@ export type GameStart = {
     // The weekly Vault's run: its week (content/vault.ts); the seed and the rest are its
     vault?: string;
     // The house (content/house.ts), the host's tiers: everyone walks round theirs (cleanHouse)
-    house?: Record<string, number>;
+    house?: HouseState;
     // and the host's found pets, which live in it (getHouseResidents cleans them)
     housePets?: string[];
     heroes: { id: string; name: string; characterId: string; loadout: Loadout }[];

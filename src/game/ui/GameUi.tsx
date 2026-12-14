@@ -30,6 +30,7 @@ import {
     CombatView,
     GameStore,
     GearSlotView,
+    HousePieceView,
     HudNumbers,
     HudView,
     InventorySlotView,
@@ -1845,6 +1846,73 @@ function HousePrompt({
                 <div className="ui-house-done">{t("ui.house.done")}</div>
             )}
         </div>
+    );
+}
+
+// In build mode by a doorway to an empty slot: a room to add there, picked from a list
+function HouseDoorPrompt({
+    door,
+    client,
+}: {
+    door: NonNullable<HudNumbers["houseDoor"]>;
+    client: GameClient;
+}): JSX.Element {
+    const [picking, setPicking] = useState(false);
+    if (!picking) {
+        return (
+            <div className="ui-house-prompt">
+                <div>{t("ui.house.door")}</div>
+                <button
+                    type="button"
+                    className="ui-button ui-house-build"
+                    onClick={() => setPicking(true)}
+                >
+                    {t("ui.house.add_room")}
+                </button>
+            </div>
+        );
+    }
+    return (
+        <div className="ui-house-prompt ui-house-rooms">
+            <div>{t("ui.house.pick_room")}</div>
+            {door.rooms.map((room) => (
+                <button
+                    key={room.id}
+                    type="button"
+                    className="ui-button ui-house-room"
+                    disabled={!room.afford}
+                    onClick={() => client.addHouseRoom(room.id)}
+                >
+                    <span className="ui-house-room-name">
+                        {room.name} <Coins amount={room.price} />
+                    </span>
+                    <span className="ui-house-room-desc">{room.description}</span>
+                </button>
+            ))}
+            <button type="button" className="ui-button" onClick={() => setPicking(false)}>
+                {t("ui.common.cancel")}
+            </button>
+        </div>
+    );
+}
+
+// The house's build mode, on and off (its owner's: not a co-op guest's)
+function HouseBuildButton({ client }: { client: GameClient }): JSX.Element | null {
+    const build = useHudNumber(client, (n) => n.houseBuild);
+    if (!build) {
+        return null;
+    }
+    return (
+        <button
+            type="button"
+            className={
+                build.on ? "ui-button ui-house-mode ui-house-mode-on" : "ui-button ui-house-mode"
+            }
+            aria-pressed={build.on}
+            onClick={() => client.toggleHouseBuild()}
+        >
+            {build.on ? t("ui.house.build_on") : t("ui.house.build_off")}
+        </button>
     );
 }
 
@@ -4205,8 +4273,10 @@ const Hud = memo(function Hud({
                     )}
                     <AbilityButton client={client} />
                     <KitButtons client={client} />
+                    <HouseBuildButton client={client} />
                 </div>
-                <HpBar client={client} />
+                {/* Nothing in the house can hurt */}
+                {!getMap(hud.mapId).house && <HpBar client={client} />}
                 <SanityBar client={client} />
                 <ColdBar client={client} />
             </div>
@@ -4816,6 +4886,10 @@ function BossBar({ mapId, client }: { mapId: string; client: GameClient }): JSX.
     const raidRoom = useHudNumber(client, (n) => n.raidRoom);
     const objective = useHudNumber(client, (n) => n.objective);
     const house = useHudNumber(client, (n) => n.house);
+    const houseDoor = useHudNumber(client, (n) => n.houseDoor);
+    if (houseDoor) {
+        return <HouseDoorPrompt door={houseDoor} client={client} />;
+    }
     if (house) {
         return <HousePrompt house={house} client={client} />;
     }
@@ -5380,7 +5454,7 @@ function PartyStats({ client }: { client: GameClient }): JSX.Element | null {
     );
 }
 
-type PauseTab = "loadout" | "combat" | "quests" | "party" | "collection" | "settings";
+type PauseTab = "loadout" | "combat" | "quests" | "party" | "house" | "collection" | "settings";
 
 // The pages opened from a button along the bottom, not a tab along the top
 const PAUSE_BUTTON_PAGES: PauseTab[] = ["collection", "settings"];
@@ -5417,9 +5491,23 @@ function PauseModal({
         coop && ui.coop.room?.hostId === ui.coop.you
             ? ui.party.filter((member) => member.id && !member.left)
             : [];
+    // A walk round the house: no run's loadout or fighting, only its pieces (and the party)
+    const inHouse = hud.mapId === HOUSE_MAP.id;
     const tabs: TabDef<PauseTab>[] = [
-        { id: "loadout", name: t("pause.tab.loadout"), spriteId: PAUSE_TAB_SPRITES.loadout },
-        { id: "combat", name: t("pause.tab.combat"), spriteId: PAUSE_TAB_SPRITES.combat },
+        ...(inHouse
+            ? [{ id: "house" as const, name: t("pause.tab.house"), objId: HOUSE_MAP.iconObjId }]
+            : [
+                  {
+                      id: "loadout" as const,
+                      name: t("pause.tab.loadout"),
+                      spriteId: PAUSE_TAB_SPRITES.loadout,
+                  },
+                  {
+                      id: "combat" as const,
+                      name: t("pause.tab.combat"),
+                      spriteId: PAUSE_TAB_SPRITES.combat,
+                  },
+              ]),
         ...(quests.length > 0 || combatTasks.length > 0
             ? [
                   {
@@ -5474,7 +5562,6 @@ function PauseModal({
     const host = coop && ui.coop.room?.hostId === ui.coop.you;
     // A walk round the house: nothing to give up, so out with no asking (the host's guests come
     // back to the room with them)
-    const inHouse = hud.mapId === HOUSE_MAP.id;
     const quit = async () => {
         if (inHouse) {
             client.quitRun();
@@ -5579,6 +5666,7 @@ function PauseModal({
                     aria-labelledby={`pause-tab-${open}`}
                 >
                     {open === "loadout" && <PauseLoadout hud={hud} effects={activeEffects} />}
+                    {open === "house" && <PauseHouse client={client} />}
                     {open === "combat" && (
                         <PauseCombat client={client} live={coop} log={ui.toastLog} />
                     )}
@@ -5725,6 +5813,44 @@ function ActiveInvocations({ view }: { view: CombatView }): JSX.Element {
 }
 
 // The host's: anyone still in the run, to remove one who's stopped playing
+// The house's rooms and their hotspots: what each is built to, and what its next tier costs (built
+// at the hotspot, in build mode)
+function PauseHouse({ client }: { client: GameClient }): JSX.Element {
+    const rooms = client.getHouseList();
+    return (
+        <div className="ui-pause-list ui-pause-narrow">
+            <p className="ui-subtle">{t("pause.house.hint")}</p>
+            {rooms.map((room, i) => (
+                <PauseHouseRoom key={i} name={room.name} pieces={room.pieces} />
+            ))}
+        </div>
+    );
+}
+
+function PauseHouseRoom({ name, pieces }: { name: string; pieces: HousePieceView[] }): JSX.Element {
+    return (
+        <>
+            <h3 className="ui-pause-house-room">{name}</h3>
+            {pieces.map((piece) => (
+                <div key={piece.id} className="ui-pause-item ui-pause-house">
+                    <span className="ui-pause-name">{piece.name}</span>
+                    <span>{piece.built ?? t("pause.house.empty")}</span>
+                    <span className="ui-subtle">
+                        {piece.next !== undefined && piece.price !== undefined ? (
+                            <>
+                                {t("pause.house.next", { tier: piece.next })}{" "}
+                                <Coins amount={piece.price} />
+                            </>
+                        ) : piece.host === undefined ? (
+                            t("ui.house.done")
+                        ) : null}
+                    </span>
+                </div>
+            ))}
+        </>
+    );
+}
+
 function PauseParty({
     kickable,
     client,

@@ -4869,7 +4869,8 @@ export class GameView {
         if (!p.visible) {
             return;
         }
-        if (!hero.down) {
+        // Nothing in the house can hurt: a teammate's name alone
+        if (!hero.down && !sim.map.house) {
             drawHealthBar(ctx, p.x, p.y, scale, player.hp / player.maxHp);
         } else if (hero.revive) {
             // A revive under way fills up over them
