@@ -455,7 +455,9 @@ at a time (the first playtest couldn't tell how it worked from the one line it h
 lizardmen come in meanwhile. Playing with Lasers is no orb wasted once the first crystal's lit
 (`raidPuzzleMistake`, the `cleanPuzzle` goal). The bot holds the crab the orb's to turn off, from
 its side away from the others, once it shows the colour its crystal wants, waits just out of reach
-till then, and goes on to the next one's as soon as the orb's past.
+till then, and goes on to the next one's as soon as the orb's past. Out of reach, it steps the
+open way (a crab by a wall once wedged it in the corner, holding the wrong colour), and in a party
+the first player up works the crabs while the rest keep off them.
 
 ### The Ice demon
 

@@ -185,8 +185,17 @@ function crabsMove(sim: Sim, puzzle: CrabsRoom): Point | undefined {
     if (puzzle.done || path?.crab === undefined) {
         return undefined;
     }
-    const crab = puzzle.crabs[path.crab];
     const reach = puzzle.def.crabs.reach;
+    // In a party the first player up works the crabs, and the rest keep off them: two holding at
+    // once undid each other's colours till the raid timed out
+    const leader = sim.heroes.find((hero) => !hero.down && !hero.left);
+    if (leader && leader.player !== sim.player) {
+        const close = puzzle.crabs.find(
+            (c) => !c.lit && Math.hypot(sim.player.x - c.x, sim.player.y - c.y) < reach + 1,
+        );
+        return close && near(sim, close.x, close.y, reach + 1.5, true);
+    }
+    const crab = puzzle.crabs[path.crab];
     const others = puzzle.crabs.filter((c) => c !== crab && !c.lit);
     const open = (x: number, y: number) => !sim.grid.isSolid(Math.floor(x), Math.floor(y));
     let side = { x: 0, y: 1 };
@@ -209,6 +218,22 @@ function crabsMove(sim: Sim, puzzle: CrabsRoom): Point | undefined {
         const away = Math.hypot(player.x - crab.x, player.y - crab.y);
         if (away > reach + 0.4 && away < reach + 2) {
             return { x: 0, y: 0 };
+        }
+        if (away < reach + 0.4) {
+            // Straight out can be a wall (a crab by the north wall wedged it in the corner,
+            // holding the wrong colour): the open way out nearest it
+            const outs = Array.from({ length: 8 }, (_, i) => ({
+                x: crab.x + Math.cos((i * Math.PI) / 4) * (reach + 1),
+                y: crab.y + Math.sin((i * Math.PI) / 4) * (reach + 1),
+            })).filter((p) => open(p.x, p.y));
+            const out = outs.sort(
+                (a, b) =>
+                    Math.hypot(a.x - player.x, a.y - player.y) -
+                    Math.hypot(b.x - player.x, b.y - player.y),
+            )[0];
+            if (out) {
+                return walkTo(sim, out.x, out.y);
+            }
         }
         return near(sim, crab.x, crab.y, reach + 1, away < reach + 0.4);
     }

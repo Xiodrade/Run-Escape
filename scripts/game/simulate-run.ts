@@ -1105,7 +1105,11 @@ function runParty(characterId: string, seed: number) {
             ", worn gear " +
             (gear.reduce((a, b) => a + b, 0) / gear.length).toFixed(1) +
             " each" +
-            (fightTicks > 0 ? ", fight " + (fightTicks / TICKS_PER_SECOND).toFixed(0) + "s" : ""),
+            (fightTicks > 0 ? ", fight " + (fightTicks / TICKS_PER_SECOND).toFixed(0) + "s" : "") +
+            // Where a raid that timed out was held up
+            (outcome === "timed out" && sim.map.raid
+                ? `, in ${sim.map.raid.rooms[sim.raidRoom].name} (${sim.raidStage})`
+                : ""),
     );
 }
 
