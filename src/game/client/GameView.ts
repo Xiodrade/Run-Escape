@@ -574,6 +574,8 @@ export class GameView {
     private readonly roots: RootsView;
     // The party's pets (GameClient gives them as a run starts)
     readonly pets = new PetFollowers();
+    // The house's trophy displays: an item on each, turning slowly (getHouseDisplays)
+    houseDisplays: readonly { objId: number; x: number; y: number; top: number }[] = [];
     // The map's opening cinematic while it plays (MapDef.cinematic; GameClient sets it)
     cinematic?: CinematicPlayer;
     private readonly cinematicView: CinematicView;
@@ -918,6 +920,9 @@ export class GameView {
 
         if (sim.visitor) {
             this.drawVisitor(actors, sim, sim.visitor);
+        }
+        if (sim.map.house) {
+            this.drawHouseDisplays(actors, sim, alpha);
         }
         this.drawTombsSpirit(actors, sim);
 
@@ -2918,6 +2923,27 @@ export class GameView {
                 ? { tint: BLOOD_LOOK_TINT, flash: -0.25 - 0.1 * Math.sin(sim.tick * 0.15) }
                 : undefined,
         );
+    }
+
+    // The house's finds on their pedestals, each turning on its own (by its place in the list)
+    private drawHouseDisplays(actors: ActorRenderer, sim: Sim, alpha: number): void {
+        this.houseDisplays.forEach((display, i) => {
+            const model = this.assets.get("obj:" + display.objId);
+            if (!model) {
+                return;
+            }
+            const yaw = Math.round((sim.tick + alpha) * DISPLAY_TURN + i * 512) & 2047;
+            actors.draw(
+                model,
+                model.anims[0],
+                0,
+                display.x,
+                this.ground(sim, display.x, display.y) - display.top,
+                display.y,
+                yaw,
+                DISPLAY_OPTIONS,
+            );
+        });
     }
 
     // The Tombs of Amascut's Helpful Spirit, in the Nexus: a visitor that never goes, standing in
@@ -5181,6 +5207,9 @@ const AVIAN_SCALE = 1.35;
 const LANTERN_AHEAD = 0.12;
 const LANTERN_HEIGHT = 0.55;
 const LANTERN_OPTIONS: ActorDrawOptions = { scale: 1, unlit: 1 };
+// A displayed find: a little bigger than it lies on the ground, turning a full circle in 8 seconds
+const DISPLAY_OPTIONS: ActorDrawOptions = { scale: 1.6 };
+const DISPLAY_TURN = 2048 / (8 * TICKS_PER_SECOND);
 
 // getEnemyModelKey, made once rather than for every enemy every frame
 const enemyModelKeys = new Map<EnemyDef, string[]>();

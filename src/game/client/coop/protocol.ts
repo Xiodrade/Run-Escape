@@ -115,6 +115,8 @@ export type GameStart = {
     house?: HouseState;
     // and the host's found pets, which live in it (getHouseResidents cleans them)
     housePets?: string[];
+    // The host's Collection log finds, for the house's displays (getHouseDisplays)
+    houseTrophies?: string[];
     heroes: { id: string; name: string; characterId: string; loadout: Loadout }[];
 };
 

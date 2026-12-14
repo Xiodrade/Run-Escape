@@ -29,6 +29,7 @@ import {
     HouseHotspot,
     HouseState,
     cleanHouse,
+    getHouseDisplays,
     getHouseDoorAt,
     getHouseHiddenLocs,
     getHouseHotspot,
@@ -1137,6 +1138,8 @@ export class GameClient implements GameFrameHandler {
     private houseBuildMode = false;
     // The rooms the house's map squares were last built for (installHouse)
     private houseLayout?: string;
+    // The Collection log finds the house this run's in shows (the co-op host's in theirs)
+    private houseTrophies: unknown = [];
     private attractTick = 0;
     private attractYaw = 0;
     private display = loadDisplaySettings();
@@ -1614,6 +1617,19 @@ export class GameClient implements GameFrameHandler {
     // The house's map squares built for its rooms, replacing the last house's where it's changed
     private async installHouse(house: HouseState): Promise<void> {
         const layout = JSON.stringify(house.rooms);
+        // Every find the displays could show, baked as the player goes in
+        const displayed = getHouseDisplays(
+            {
+                ...house,
+                built: Object.fromEntries(
+                    house.rooms.map((room) => [hotspotKey(room, "trophy_display"), 0]),
+                ),
+            },
+            this.houseTrophies,
+        );
+        await this.assets.loadObjs(displayed.map((display) => display.objId));
+        // What shows is worked out again for this visit (the finds may be new)
+        this.houseHidden = undefined;
         if (layout === this.houseLayout) {
             return;
         }
@@ -1641,6 +1657,7 @@ export class GameClient implements GameFrameHandler {
             this.houseHidden.build !== build
         ) {
             this.houseHidden = { house, build, locs: getHouseHiddenLocs(house, build) };
+            this.view.houseDisplays = getHouseDisplays(house, this.houseTrophies);
         }
         return this.houseHidden.locs;
     }
@@ -2338,6 +2355,7 @@ export class GameClient implements GameFrameHandler {
             ...(isInvasionOpen(this.save.mapVictories) && { invasions: true }),
             ...(map.house && { house: this.save.house ?? EMPTY_HOUSE }),
             ...(map.house && { housePets: getHousePets(this.save.trophies) }),
+            ...(map.house && { houseTrophies: this.save.trophies }),
             heroes: room.members.map((member) => ({
                 id: member.id,
                 name: member.name,
@@ -3014,6 +3032,7 @@ export class GameClient implements GameFrameHandler {
             ? getHouseResidents(house, getHousePets(this.save.trophies), [pet])
             : [];
         if (map.house) {
+            this.houseTrophies = this.save.trophies;
             await this.installHouse(house);
         }
         // The house's pets are baked with the player's own
@@ -3131,6 +3150,7 @@ export class GameClient implements GameFrameHandler {
             ? getHouseResidents(house, game.housePets, pets)
             : [];
         if (getMap(game.mapId).house) {
+            this.houseTrophies = game.houseTrophies;
             await this.installHouse(house);
         }
         if (

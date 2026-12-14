@@ -1693,6 +1693,31 @@ export class GameAssets {
         );
     }
 
+    // Bakes items' models to stand in the world (the house's trophy displays), unless they're
+    // baked or on their way, under "obj:" + id. One that won't bake is only missing.
+    loadObjs(objIds: Iterable<number>): Promise<void> {
+        const requests = [...new Set(objIds)].map((objId) => ({
+            kind: "obj" as const,
+            key: "obj:" + objId,
+            objId,
+            count: 1,
+        }));
+        const missing = requests.filter(
+            (request) => !this.propBakes.has(request.key) && !this.get(request.key),
+        );
+        if (missing.length > 0) {
+            const baking = this.bakeInTasks(missing, this.loadBake).catch((e) =>
+                console.error("Couldn't bake the house's displays", e),
+            );
+            for (const request of missing) {
+                this.propBakes.set(request.key, baking);
+            }
+        }
+        return Promise.all(requests.map((request) => this.propBakes.get(request.key))).then(
+            () => undefined,
+        );
+    }
+
     // Bakes a hero's NPC look (CharacterDef.npcLook), unless it's baked or on its way
     loadHeroLook(characterId: string): Promise<void> {
         const character = getCharacter(characterId);

@@ -4,8 +4,9 @@
 // and its tiers are the furniture it's built to, cheapest first. Spots are tiles from the room's
 // south-west tile, never on a doorway's tiles (the middle two of each side) or beside one.
 
-// A tier: its name and the cache's loc for it
-export type HouseTier = { name: string; loc: number };
+// A tier: its name and the cache's loc for it. top: a display's height (tiles), where what it
+// shows stands (content/house.ts, getHouseDisplays)
+export type HouseTier = { name: string; loc: number; top?: number };
 
 export type HouseHotspot = {
     id: string;
@@ -49,9 +50,16 @@ function hotspot(
     size: [number, number],
     space: number,
     spots: Spot[],
-    tiers: [string, number][],
+    tiers: [string, number, number?][],
 ): HouseHotspot {
-    return { id, name, size, space, spots, tiers: tiers.map(([n, loc]) => ({ name: n, loc })) };
+    return {
+        id,
+        name,
+        size,
+        space,
+        spots,
+        tiers: tiers.map(([n, loc, top]) => ({ name: n, loc, ...(top !== undefined && { top }) })),
+    };
 }
 
 // The lit fireplaces; the same in every room that has one
@@ -496,10 +504,24 @@ export const HOUSE_ROOM_KINDS: HouseRoomKind[] = [
         id: "trophy_hall",
         name: "Trophy hall",
         price: 100_000,
-        description: "Mounted heads and fish, suits of armour and a rune case.",
+        description: "Your finds on pedestals, mounted heads and fish, armour and a rune case.",
         floor: { underlay: GRASS, overlay: FLAGSTONES },
         walls: true,
         hotspots: [
+            // Each shows one of the player's Collection log finds, the newest first. The trophy
+            // hall's own: the cache's statue space, as OSRS has no display hotspot
+            hotspot(
+                "trophy_display",
+                "Trophy pedestals",
+                [1, 1],
+                15275,
+                [at(2, 2), at(5, 2), at(2, 4), at(5, 4)],
+                [
+                    ["Stone plinths", 9241, 0.55],
+                    ["Dark stone pedestals", 19473, 1],
+                    ["Sandstone pedestals", 11059, 1.25],
+                ],
+            ),
             hotspot(
                 "head_trophy",
                 "Mounted head",

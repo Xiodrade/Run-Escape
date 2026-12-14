@@ -20,6 +20,7 @@ import {
     HOUSE_TIER_PRICES,
     HouseState,
     cleanHouse,
+    getHouseDisplays,
     getHouseDoorAt,
     getHouseHiddenLocs,
     getHouseHotspotAt,
@@ -243,6 +244,28 @@ describe("the player-owned house", () => {
         const elsewhere = { map: getMap("lumbridge"), house: house() } as unknown as Sim;
         elsewhere.buildHouse = Sim.prototype.buildHouse;
         expect(applyAction(elsewhere, { kind: "house", id: TABLE, tier: 1 })).toBe(false);
+    });
+
+    it("shows the newest Collection log finds on the built displays, pets left out", () => {
+        const hall = withHouseRoom(EMPTY_HOUSE, "trophy_hall", DINING.x, DINING.y)!;
+        const display = hotspotKey(DINING, "trophy_display");
+        const finds = ["jar_of_dreams", "lil_zik", "green_halloween_mask", "nonsense", 7];
+        expect(getHouseDisplays(hall, finds)).toEqual([]);
+        const built = { ...hall, built: { [display]: 1 } };
+        const shown = getHouseDisplays(built, finds);
+        // The mask (found last) first, then the jar; no pet, nothing the game doesn't know
+        expect(shown.map((d) => d.objId)).toEqual([1053, 24495]);
+        const hotspot = HOUSE_ROOM_BY_ID.get("trophy_hall")!.hotspots.find(
+            (h) => h.id === "trophy_display",
+        )!;
+        const origin = PLAYER_HOUSE.room(DINING);
+        expect(shown[0]).toEqual({
+            objId: 1053,
+            x: origin.x + hotspot.spots[0].x + 0.5,
+            y: origin.y + hotspot.spots[0].y + 0.5,
+            top: hotspot.tiers[1].top,
+        });
+        expect(getHouseDisplays(built, "nonsense")).toEqual([]);
     });
 
     it("takes a build as a cleaned co-op action", () => {
