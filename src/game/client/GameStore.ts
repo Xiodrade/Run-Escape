@@ -356,7 +356,7 @@ export type HudNumbers = {
     // The Chambers' crabs room: the crystals lit, and the colour of orb the next one wants
     crabs?: { lit: number; total: number; wants?: CrabColour };
     // The Chambers' Tightrope: whether you've the keystone, or someone has
-    tightrope?: { carrying: boolean; taken: boolean };
+    tightrope?: { carrying: boolean; taken: boolean; brought: number; trips: number };
     // The Chambers' Thieving room: your grubs, and the scavenger's fed against what it wants
     thieving?: { grubs: number; carry: number; fed: number; goal: number };
     // Seconds till Zebak roars, while he's about to

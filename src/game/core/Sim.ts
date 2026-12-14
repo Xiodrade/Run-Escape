@@ -1640,9 +1640,13 @@ export type ThievingRoom = {
 type RaidPuzzleRoom = IceDemonRoom | CrabsRoom | TightropeRoom | ThievingRoom;
 // Sim.puzzleHint: where a raid puzzle wants the hero next (no spot: "chests", any of them)
 export type PuzzleHint =
-    | { kind: "sapling" | "brazier" | "trough" | "chest"; x: number; y: number }
+    | {
+          kind: "sapling" | "brazier" | "trough" | "chest" | "keystone" | "barrier";
+          x: number;
+          y: number;
+      }
     | { kind: "crab"; x: number; y: number; colour: CrabColour }
-    | { kind: "chests"; x?: undefined; y?: undefined };
+    | { kind: "chests" | "crabs" | "keystone_taken"; x?: undefined; y?: undefined };
 
 export type CrondisRoom = {
     palmUid: number;
@@ -15855,7 +15859,8 @@ export class Sim {
     // Where a raid puzzle wants the current hero next, for the hint arrow and the HUD's line (a
     // playtester missed what to do in each): the Ice demon's nearest sapling, or with kindling
     // the brazier lowest on it; Thieving's trough with grubs in hand, or a chest showing grubs;
-    // the crab the next orb turns off, and the colour to hold it at. Read only.
+    // the crab the next orb turns off, and the colour to hold it at (or what the crabs do, with
+    // none to mark); the Tightrope's keystone, or with it in hand the barrier. Read only.
     get puzzleHint(): PuzzleHint | undefined {
         const puzzle = this.raidPuzzle;
         if (!puzzle || puzzle.done) {
@@ -15910,23 +15915,38 @@ export class Sim {
                 const path = this.crabsNextPath;
                 const crab = path?.crab === undefined ? undefined : puzzle.crabs[path.crab];
                 if (!crab || crab.lit || path?.crystal === undefined) {
-                    return undefined;
+                    return { kind: "crabs" };
                 }
                 const colour = puzzle.def.crystals[path.crystal].wants;
                 return { kind: "crab", x: crab.x, y: crab.y, colour };
             }
-            default:
-                return undefined;
+            case "tightrope": {
+                const { keystone, barrier } = puzzle.def;
+                if (puzzle.carrier === this.hero.index) {
+                    return { kind: "barrier", x: barrier.x, y: barrier.y };
+                }
+                return puzzle.carrier === -1
+                    ? { kind: "keystone", x: keystone.x, y: keystone.y }
+                    : { kind: "keystone_taken" };
+            }
         }
     }
 
-    // The Tightrope for the HUD: whether you've the keystone, someone has, or it's still across
-    get tightropeInfo(): { carrying: boolean; taken: boolean } | undefined {
+    // The Tightrope for the HUD: whether you've the keystone, someone has, or it's still across,
+    // and the keystones brought of how many
+    get tightropeInfo():
+        | { carrying: boolean; taken: boolean; brought: number; trips: number }
+        | undefined {
         const puzzle = this.raidPuzzle;
         if (puzzle?.kind !== "tightrope" || puzzle.done) {
             return undefined;
         }
-        return { carrying: puzzle.carrier === this.hero.index, taken: puzzle.carrier !== -1 };
+        return {
+            carrying: puzzle.carrier === this.hero.index,
+            taken: puzzle.carrier !== -1,
+            brought: puzzle.brought,
+            trips: this.tightropeTrips(puzzle.def),
+        };
     }
 
     // Bones and coins still on the hall's floor when the boss comes would be lost, as the party

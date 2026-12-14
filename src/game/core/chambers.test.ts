@@ -1153,7 +1153,7 @@ describe("the Tightrope", () => {
             sim.player.y = TEST_PUZZLE.keystone.y;
             seconds(sim, 0.2);
             expect(room.carrier).toBe(0);
-            expect(sim.tightropeInfo).toEqual({ carrying: true, taken: true });
+            expect(sim.tightropeInfo).toMatchObject({ carrying: true, taken: true });
             sim.player.x = TEST_PUZZLE.barrier.x + 1;
             sim.player.y = TEST_PUZZLE.barrier.y;
             for (let i = 0; i < 6; i++) {
@@ -1169,6 +1169,16 @@ describe("the Tightrope", () => {
         );
         seconds(sim, 0.2);
         expect(sim.raidStage).not.toBe("boss");
+    });
+
+    it("points to the keystone, then with it in hand to the barrier (playtest)", () => {
+        const sim = fight(TIGHTROPE_MAP);
+        seconds(sim, 0.2);
+        const { keystone, barrier } = TEST_PUZZLE;
+        expect(sim.puzzleHint).toEqual({ kind: "keystone", x: keystone.x, y: keystone.y });
+        roomOf(sim).carrier = 0;
+        expect(sim.puzzleHint).toEqual({ kind: "barrier", x: barrier.x, y: barrier.y });
+        expect(sim.tightropeInfo).toMatchObject({ brought: 0, trips: TEST_PUZZLE.trips });
     });
 
     it("is crossed and back by the bot between volleys, hit by none", () => {
