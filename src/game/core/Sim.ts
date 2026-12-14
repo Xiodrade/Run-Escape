@@ -16124,22 +16124,30 @@ export class Sim {
         const scale = this.expert ? EXPERT_RAID_COINS : this.hard ? HARD_RAID_COINS : 1;
         const coins = Math.round(average * RAID_COINS_PER_POINT * scale);
         this.gainCoins(coins);
+        // A room with a boss or a puzzle levels its heroes up (RaidDef.clearLevels): a hall's
+        // waves are experience enough
+        const room = this.raidRoomDef;
+        const levels = room?.boss || room?.puzzle ? (this.map.raid?.clearLevels ?? 0) : 0;
         for (const hero of this.heroes) {
             this.use(hero);
             const points = Math.round(scores[hero.index] * this.petPoints(hero));
             hero.raidPoints += points;
             hero.raidPointsEarned += points;
+            if (levels > 0 && !hero.left) {
+                this.xp += this.xpForLevel(this.level + levels) - this.xpForThisLevel;
+            }
             this.emit(
                 {
                     type: "notice",
                     // A hall that's only waves, or a puzzle with no boss, had no boss to time
                     message:
-                        (this.raidRoomDef?.boss
+                        (room?.boss
                             ? `Room cleared! Boss down in ${minutes}:${seconds}: `
-                            : this.raidRoomDef?.puzzle
+                            : room?.puzzle
                               ? "Puzzle solved! "
                               : "Waves cleared! ") +
-                        `+${points} raid points, +${coins.toLocaleString("en-GB")} coins.`,
+                        `+${points} raid points, +${coins.toLocaleString("en-GB")} coins` +
+                        (levels > 0 && !hero.left ? `, +${levels} levels.` : "."),
                 },
                 true,
             );

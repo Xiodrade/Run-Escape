@@ -4953,6 +4953,9 @@ export type RaidDef = {
     // The raid points that make the chest's best chance of a purple (PURPLE_POINTS when unset):
     // a raid of more rooms earns more over a clear
     purplePoints?: number;
+    // Levels each hero goes up as a room with a boss or a puzzle is cleared (the Chambers': its
+    // rooms have no waves of their own, so a build hardly grew past its halls)
+    clearLevels?: number;
 };
 
 type RaidRollKind = "combat" | "puzzle";

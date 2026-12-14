@@ -67,6 +67,11 @@ room's index never changes between modes: Combat Achievements, portals and the d
 
 Run length: a Normal raid is about 25 minutes, Challenge Mode about 40, as the Theatre is.
 
+Levels: a room with a boss or a puzzle levels each player up 3 times as it's cleared
+(`RaidDef.clearLevels`, in `Sim.scoreRaidRoom`), as a Tombs puzzle room does twice. Its combat rooms
+have no waves, so only the halls and the puzzles' crowds gave experience: a playtester on the
+seventh room had most weapons at level 2 to 5 of 8.
+
 ## 4. Points and the chest
 
 Raid points as the Theatre's (`getRoomPoints`): speed and safety per room, puzzles scored on how

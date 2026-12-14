@@ -2996,6 +2996,9 @@ export const CHAMBERS_OF_XERIC_MAP: MapDef = {
         minWaveSeconds: 0,
         rolls: { combat: 2, puzzle: 1 },
         purplePoints: 4500,
+        // A playtester on the seventh room had most weapons at level 2 to 5 of 8: only the three
+        // halls and the puzzles' crowds gave experience
+        clearLevels: 3,
     },
     finalBossWarning: "The chambers fall silent...",
     victoryText: "The Chambers of Xeric are complete!",

@@ -211,6 +211,17 @@ const SENTENCES: Sentence[] = [
         params: ["time", "points", "coins"],
     },
     {
+        pattern:
+            /^Room cleared! Boss down in (\d+:\d+): \+(\d+) raid points, \+([0-9,.]+) coins, \+(\d+) levels\.$/,
+        key: "notice.room_cleared_levels",
+        params: ["time", "points", "coins", "levels"],
+    },
+    {
+        pattern: /^Puzzle solved! \+(\d+) raid points, \+([0-9,.]+) coins, \+(\d+) levels\.$/,
+        key: "notice.puzzle_solved_levels",
+        params: ["points", "coins", "levels"],
+    },
+    {
         pattern: /^Waves cleared! \+(\d+) raid points, \+([0-9,.]+) coins\.$/,
         key: "notice.waves_cleared",
         params: ["points", "coins"],

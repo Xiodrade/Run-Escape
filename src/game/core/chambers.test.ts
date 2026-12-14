@@ -2186,3 +2186,57 @@ describe("the raid puzzles' hints (playtest)", () => {
         MAP_BY_ID.delete(map.id);
     });
 });
+
+describe("a raid room cleared", () => {
+    // A rat's room, then a hall, then another: RaidDef.clearLevels on the rooms with a boss
+    const room = (boss: string | undefined): RaidRoomDef => ({
+        name: boss ?? "hall",
+        par: 60,
+        start: at(30, 30),
+        arrive: at(30, 30),
+        bossAt: at(30, 40),
+        chamber: { minX: 1000, minY: 1000, maxX: 1060, maxY: 1060 },
+        at: 0,
+        waves: [],
+        events: [],
+        boss,
+        bossHp: 10,
+    });
+    const MAP: MapDef = {
+        ...getMap("lumbridge"),
+        id: "test_clear_levels",
+        events: [],
+        raid: {
+            rooms: [room("giant_rat"), room(undefined), room("giant_rat")],
+            minWaveSeconds: 0,
+            clearLevels: 3,
+        },
+    };
+    MAP_BY_ID.set(MAP.id, MAP);
+    afterAll(() => {
+        MAP_BY_ID.delete(MAP.id);
+    });
+
+    it("levels the party up, past its halls (playtest: too few levels by the seventh room)", () => {
+        const sim = fight(MAP);
+        for (let i = 0; i < 10 * TICKS_PER_SECOND && !sim.shownBoss; i++) {
+            seconds(sim, 1 / TICKS_PER_SECOND);
+        }
+        const before = sim.level;
+        const rat = sim.shownBoss!;
+        sim.damageEnemy(rat, 1e6, 0, rat.x, rat.y);
+        const notices: string[] = [];
+        for (let i = 0; i < 2 * TICKS_PER_SECOND && sim.raidRoom === 0; i++) {
+            seconds(sim, 1 / TICKS_PER_SECOND);
+            for (const e of sim.takeEvents()) {
+                if (e.type === "notice") {
+                    notices.push(e.message);
+                }
+            }
+        }
+        expect(sim.xp).toBeGreaterThanOrEqual(
+            (sim as unknown as { xpForLevel(l: number): number }).xpForLevel(before + 3),
+        );
+        expect(notices.some((n) => n.endsWith("+3 levels."))).toBe(true);
+    });
+});

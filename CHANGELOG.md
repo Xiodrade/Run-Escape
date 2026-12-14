@@ -28,6 +28,8 @@ the version in the corner).
   the hint arrow: the sapling or brazier, the crab to hold and its colour, the chest or trough.
   The Ice demon's braziers show how much kindling each holds and how long it has left.
 - Fire spells hit the Ice demon twice as hard, as in OSRS.
+- Every boss and puzzle room you clear in the Chambers of Xeric levels you up three times: its
+  rooms have no waves, so your build barely grew between its halls.
 
 ### Changed
 
