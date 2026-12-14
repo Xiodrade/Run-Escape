@@ -4147,7 +4147,8 @@ const Hud = memo(function Hud({
                     <AbilityButton client={client} />
                     <KitButtons client={client} />
                 </div>
-                <HpBar client={client} />
+                {/* Nothing in the house can hurt */}
+                {!getMap(hud.mapId).house && <HpBar client={client} />}
                 <SanityBar client={client} />
                 <ColdBar client={client} />
             </div>
@@ -5273,7 +5274,7 @@ function PartyStats({ client }: { client: GameClient }): JSX.Element | null {
     );
 }
 
-type PauseTab = "loadout" | "combat" | "quests" | "party" | "collection" | "settings";
+type PauseTab = "loadout" | "combat" | "quests" | "party" | "house" | "collection" | "settings";
 
 // The pages opened from a button along the bottom, not a tab along the top
 const PAUSE_BUTTON_PAGES: PauseTab[] = ["collection", "settings"];
@@ -5310,9 +5311,23 @@ function PauseModal({
         coop && ui.coop.room?.hostId === ui.coop.you
             ? ui.party.filter((member) => member.id && !member.left)
             : [];
+    // A walk round the house: no run's loadout or fighting, only its pieces (and the party)
+    const inHouse = hud.mapId === HOUSE_MAP.id;
     const tabs: TabDef<PauseTab>[] = [
-        { id: "loadout", name: t("pause.tab.loadout"), spriteId: PAUSE_TAB_SPRITES.loadout },
-        { id: "combat", name: t("pause.tab.combat"), spriteId: PAUSE_TAB_SPRITES.combat },
+        ...(inHouse
+            ? [{ id: "house" as const, name: t("pause.tab.house"), objId: HOUSE_MAP.iconObjId }]
+            : [
+                  {
+                      id: "loadout" as const,
+                      name: t("pause.tab.loadout"),
+                      spriteId: PAUSE_TAB_SPRITES.loadout,
+                  },
+                  {
+                      id: "combat" as const,
+                      name: t("pause.tab.combat"),
+                      spriteId: PAUSE_TAB_SPRITES.combat,
+                  },
+              ]),
         ...(quests.length > 0 || combatTasks.length > 0
             ? [
                   {
@@ -5367,7 +5382,6 @@ function PauseModal({
     const host = coop && ui.coop.room?.hostId === ui.coop.you;
     // A walk round the house: nothing to give up, so out with no asking (the host's guests come
     // back to the room with them)
-    const inHouse = hud.mapId === HOUSE_MAP.id;
     const quit = async () => {
         if (inHouse) {
             client.quitRun();
@@ -5472,6 +5486,7 @@ function PauseModal({
                     aria-labelledby={`pause-tab-${open}`}
                 >
                     {open === "loadout" && <PauseLoadout hud={hud} effects={activeEffects} />}
+                    {open === "house" && <PauseHouse client={client} />}
                     {open === "combat" && (
                         <PauseCombat client={client} live={coop} log={ui.toastLog} />
                     )}
@@ -5618,6 +5633,32 @@ function ActiveInvocations({ view }: { view: CombatView }): JSX.Element {
 }
 
 // The host's: anyone still in the run, to remove one who's stopped playing
+// The house's pieces: what each is built to, and what its next tier costs (built at the piece)
+function PauseHouse({ client }: { client: GameClient }): JSX.Element {
+    const pieces = client.getHouseList();
+    return (
+        <div className="ui-pause-list ui-pause-narrow">
+            <p className="ui-subtle">{t("pause.house.hint")}</p>
+            {pieces.map((piece) => (
+                <div key={piece.id} className="ui-pause-item ui-pause-house">
+                    <span className="ui-pause-name">{piece.name}</span>
+                    <span>{piece.built ?? t("pause.house.empty")}</span>
+                    <span className="ui-subtle">
+                        {piece.next !== undefined && piece.price !== undefined ? (
+                            <>
+                                {t("pause.house.next", { tier: piece.next })}{" "}
+                                <Coins amount={piece.price} />
+                            </>
+                        ) : piece.host === undefined ? (
+                            t("ui.house.done")
+                        ) : null}
+                    </span>
+                </div>
+            ))}
+        </div>
+    );
+}
+
 function PauseParty({
     kickable,
     client,

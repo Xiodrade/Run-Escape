@@ -1,3 +1,4 @@
+import { getWalkableLoc } from "../../../rs/config/loctype/LocOverrides";
 import { Ground } from "../Ground";
 import { SealRegion, assertReachable, sealFrom } from "../collision";
 import { MAP_SQUARE_SIZE, TILE_BLOCKED } from "../format";
@@ -5,8 +6,9 @@ import { BuildContext, MapPoint, MapRecipe } from "../recipe";
 
 // The player-owned house (docs/design/player-owned-house.md): a hall of Varrock's stone walls on
 // a plank floor, in a black void, with every tier of each piece of furniture stacked on its spot.
-// The game hides all but the tier built (content/house.ts, GameClient's hidden locs), so a
-// piece's collision is the same whichever tier shows.
+// The game hides all but the tier built (content/house.ts, GameClient's hidden locs). Each tier
+// is placed as a copy that blocks nothing (houseLoc): the sim blocks a piece's spot once it's
+// built (Sim.house), so a spot with nothing on it is open floor.
 
 const MAP_X = 96;
 const MAP_Y = 140;
@@ -27,6 +29,11 @@ const LOC_NORMAL = 10;
 
 // A piece's tier: its name and the cache's loc for it
 export type HouseTier = { name: string; loc: number };
+
+// The loc a tier is placed as: the cache's, blocking nothing
+export function houseLoc(tier: HouseTier): number {
+    return getWalkableLoc(tier.loc);
+}
 
 // A piece of furniture: its tiers, cheapest first, and where it stands in the hall (tiles from the
 // hall's south-west floor tile, and the loc's rotation). A piece of several (benches) stands at
@@ -109,8 +116,9 @@ export const HOUSE_FURNITURE: HouseFurniture[] = [
     },
 ];
 
-// Where the run starts: the hall's south middle
-const START = { x: HALL.x0 + 7, y: HALL.y0 + 1 };
+// Where the run starts: the hall's south middle, a row in, so the pet following behind isn't
+// hidden by the south wall (the camera looks north, over it)
+const START = { x: HALL.x0 + 7, y: HALL.y0 + 2 };
 
 const REGION: SealRegion = { name: "hall", rect: HALL, from: START, maxSealed: 0 };
 const POINTS: MapPoint[] = [{ name: "start", ...START, region: "hall" }];
@@ -142,7 +150,7 @@ function build(context: BuildContext): Ground {
             for (const tier of piece.tiers) {
                 ground.place(
                     {
-                        id: tier.loc,
+                        id: houseLoc(tier),
                         type: LOC_NORMAL,
                         rotation: spot.rotation,
                         level: 0,

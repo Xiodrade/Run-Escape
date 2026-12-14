@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { Sim } from "../core/Sim";
 import { applyAction, cleanAction } from "../core/lockstep";
 import { buildHouseTier, createSave, migrateSave } from "../core/save";
-import { PLAYER_HOUSE } from "../scaperune/maps/playerHouse";
+import { makeGrid } from "../core/world/testGrid";
+import { PLAYER_HOUSE, houseLoc } from "../scaperune/maps/playerHouse";
 import {
     HOUSE_FURNITURE,
     HOUSE_MAP_ID,
@@ -16,6 +17,7 @@ import {
 } from "./house";
 import { getMap, isPeaceful } from "./maps";
 import { PETS } from "./pets";
+import { emptyStats } from "./types";
 
 const table = HOUSE_FURNITURE.find((p) => p.id === "table")!;
 
@@ -59,8 +61,8 @@ describe("the player-owned house", () => {
                 (_, i) =>
                     i % 3 === 0 && hidden[i] === x && hidden[i + 1] === y && hidden[i + 2] === loc,
             );
-        expect(at(table.tiers[2].loc)).toBe(false);
-        expect(at(table.tiers[1].loc)).toBe(true);
+        expect(at(houseLoc(table.tiers[2]))).toBe(false);
+        expect(at(houseLoc(table.tiers[1]))).toBe(true);
         expect(hidden.length).toBe(all.length - 3);
     });
 
@@ -107,6 +109,37 @@ describe("the player-owned house", () => {
             ).toBeGreaterThan(1);
         }
         expect(spots.length).toBeGreaterThanOrEqual(PETS.length);
+    });
+
+    it("blocks a spot only once its piece is built, and moves anyone standing there off it", () => {
+        const origin = PLAYER_HOUSE.spot({ x: -2, y: -2 });
+        const rows = Array.from({ length: 16 }, () => ".".repeat(20));
+        const spot = PLAYER_HOUSE.spot(table.spots[0]);
+        const sim = new Sim({
+            grid: makeGrid(rows, origin.x, origin.y),
+            mapId: HOUSE_MAP_ID,
+            characterId: "warrior",
+            metaStats: emptyStats(),
+            seed: 1,
+            spawnX: spot.x + 1.5,
+            spawnY: spot.y + 0.5,
+        });
+        // In the table's empty spot, and it's open floor
+        expect(sim.grid.isSolid(spot.x + 1, spot.y)).toBe(false);
+        sim.house = { table: 0 };
+        for (let x = 0; x < table.size[0]; x++) {
+            for (let y = 0; y < table.size[1]; y++) {
+                expect(sim.grid.isSolid(spot.x + x, spot.y + y)).toBe(true);
+            }
+        }
+        const benches = HOUSE_FURNITURE.find((p) => p.id === "benches")!;
+        const bench = PLAYER_HOUSE.spot(benches.spots[0]);
+        expect(sim.grid.isSolid(bench.x, bench.y)).toBe(false);
+        // Stood where it went up: put by it, not in it
+        const { x, y } = sim.player;
+        expect(
+            x < spot.x || x > spot.x + table.size[0] || y < spot.y || y > spot.y + table.size[1],
+        ).toBe(true);
     });
 
     it("builds the host's house on every co-op copy, as a cleaned action", () => {

@@ -23,7 +23,9 @@ import { getEnemy } from "../content/enemies";
 import { passiveExamine, weaponExamine } from "../content/examine";
 import { BlessingId, CAMP_SECONDS, GAUNTLET_FIGHTS, isGauntletOrder } from "../content/gauntlet";
 import {
+    HOUSE_FURNITURE,
     HOUSE_MAP_ID,
+    HouseFurniture,
     cleanHouse,
     getHouseHiddenLocs,
     getHousePets,
@@ -1467,9 +1469,16 @@ export class GameClient implements GameFrameHandler {
     // house, which only the host builds.
     private getHouseView(sim: Sim): HudNumbers["house"] {
         const piece = getHousePieceAt(sim.player.x, sim.player.y);
-        if (!piece) {
-            return undefined;
-        }
+        return piece && this.getHousePiece(sim, piece);
+    }
+
+    // Every piece of the house this run's in, for the pause menu's House tab
+    getHouseList(): NonNullable<HudNumbers["house"]>[] {
+        const sim = this.sim;
+        return sim?.map.house ? HOUSE_FURNITURE.map((piece) => this.getHousePiece(sim, piece)) : [];
+    }
+
+    private getHousePiece(sim: Sim, piece: HouseFurniture): NonNullable<HudNumbers["house"]> {
         const tier = getHouseTier(sim.house, piece.id);
         const room = this.coop.room;
         const host =

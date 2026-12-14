@@ -33,8 +33,14 @@ More rooms, and more pieces in each, add to it without raising any one price.
   for, so the hall's our own. It's on squares 96-98 by 140-142: the map manager draws nothing at
   x 100 or past it, which the first try at 100 found.
 - **Every tier of a piece stands on its hotspot at once**, stacked on its tiles (`Ground.place`,
-  which doesn't refuse a taken tile; `Placer.solid` would). All of a piece's tiers share a
-  footprint, so its collision is the same whichever shows.
+  which doesn't refuse a taken tile; `Placer.solid` would), each as a copy of its loc that blocks
+  nothing (`houseLoc`, `getWalkableLoc`). The sim blocks a piece's spots once it's built
+  (`getHouseBoxes`, through `Sim.house` and `syncObjectCollision`), so a spot with nothing built
+  is open floor, and anyone standing there as it goes up is put beside it. Before, an unbuilt
+  piece was an invisible wall.
+- **A tile holds 5 locs at most** in the renderer's scene (`Scene.addLoc`), so the hidden tiers
+  are left out as the scene's built (`SceneBuilder.buildScene`'s `leftOut`), not after: the cape
+  rack's six tiers crowded the Magic one out, and it never showed.
 - **The game hides all but the built tier** with the renderer's hidden locs, as the title screen
   hides its bushes (`setHiddenLocs`). The list is worked out when the house changes, not each
   frame: a change reloads its map squares, never while walking round. Each old square is drawn
@@ -44,7 +50,9 @@ More rooms, and more pieces in each, add to it without raising any one price.
   change). `buildHouseTier` in `save.ts` checks the coins and the next tier, as `buyCosmetic` does,
   and the client writes it through `persist()`.
 - **The hotspot prompt** is a field of `HudNumbers`, filled while the player stands by a hotspot,
-  and a button on the HUD (phones too).
+  and a button on the HUD (phones too). The pause menu's House tab lists every piece, what it's
+  built to and what its next tier costs (`GameClient.getHouseList`), in place of the run's
+  Loadout and Combat, and there's no health bar: nothing in the house can hurt.
 - **The tiers shown are the run's**, `Sim.house`: the player's save on their own, the host's
   (`GameStart.house`, cleaned by `cleanHouse` as a save is) in co-op. It's looks only, so it's in
   no hash. A build takes the coins from the builder's save, then goes in as a lockstep action

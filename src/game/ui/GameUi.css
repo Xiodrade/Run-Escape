@@ -3732,6 +3732,10 @@
     color: var(--ui-white);
 }
 
+.ui-pause-house .ui-pause-name {
+    min-width: 8em;
+}
+
 .ui-pause-item .ui-pause-detail {
     display: flex;
     flex-wrap: wrap;

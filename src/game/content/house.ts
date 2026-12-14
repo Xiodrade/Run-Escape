@@ -1,5 +1,11 @@
+import type { Box } from "../core/world/ArenaGrid";
 import { tr } from "../i18n";
-import { HOUSE_FURNITURE, HouseFurniture, PLAYER_HOUSE } from "../scaperune/maps/playerHouse";
+import {
+    HOUSE_FURNITURE,
+    HouseFurniture,
+    PLAYER_HOUSE,
+    houseLoc,
+} from "../scaperune/maps/playerHouse";
 import { PET_BY_ID, getFoundPets } from "./pets";
 import { MapDef } from "./types";
 
@@ -90,12 +96,30 @@ export function getHouseHiddenLocs(house: Readonly<Record<string, number>> | und
             const { x, y } = PLAYER_HOUSE.spot(spot);
             piece.tiers.forEach((tier, i) => {
                 if (i !== built) {
-                    hidden.push(x, y, tier.loc);
+                    hidden.push(x, y, houseLoc(tier));
                 }
             });
         }
     }
     return hidden;
+}
+
+// What blocks in a house (world tiles): each built piece's spots. Nothing's placed that blocks
+// (houseLoc), so an empty spot is open floor.
+export function getHouseBoxes(house: Readonly<Record<string, number>> | undefined): Box[] {
+    const boxes: Box[] = [];
+    for (const piece of HOUSE_FURNITURE) {
+        if (getHouseTier(house, piece.id) < 0) {
+            continue;
+        }
+        for (const spot of piece.spots) {
+            const turned = spot.rotation % 2 === 1;
+            const [sizeX, sizeY] = turned ? [piece.size[1], piece.size[0]] : piece.size;
+            const { x, y } = PLAYER_HOUSE.spot(spot);
+            boxes.push({ x0: x, y0: y, x1: x + sizeX, y1: y + sizeY });
+        }
+    }
+    return boxes;
 }
 
 // The pets a save would have living in its house: every one it's found

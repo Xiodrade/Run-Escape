@@ -755,7 +755,17 @@ export class SdMapDataLoader implements RenderDataLoader<SdMapLoaderInput, SdMap
         const mapSize = Scene.MAP_SQUARE_SIZE + borderSize * 2;
 
         console.time(`build scene ${mapX},${mapY}`);
-        const scene = state.sceneBuilder.buildScene(baseX, baseY, mapSize, mapSize, smoothTerrain);
+        const leftOut = getLocLeftOut(hiddenLocs, baseX, baseY);
+        const scene = state.sceneBuilder.buildScene(
+            baseX,
+            baseY,
+            mapSize,
+            mapSize,
+            smoothTerrain,
+            undefined,
+            undefined,
+            leftOut,
+        );
         console.timeEnd(`build scene ${mapX},${mapY}`);
 
         const grid = cullCellSize > 0 ? new CullGrid(cullCellSize, scene, borderSize) : undefined;
@@ -769,7 +779,7 @@ export class SdMapDataLoader implements RenderDataLoader<SdMapLoaderInput, SdMap
             borderSize,
             minLevel,
             maxLevel,
-            getLocLeftOut(hiddenLocs, baseX, baseY),
+            leftOut,
         );
         const sceneModels = sceneLocs.locs;
         addPlantBarrierBases(locModelLoader, sceneModels, scene, borderSize, mapX, mapY);
