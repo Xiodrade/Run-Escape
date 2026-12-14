@@ -115,6 +115,7 @@
     "canvas.artefact_standing": "on its island",
     "canvas.back": "Back",
     "canvas.banish": "Banish",
+    "canvas.building_room": "Building your room",
     "canvas.boss_penalty": "-{percent}% damage to bosses: they pray against {style}",
     "canvas.boss_penalty_most": "-{percent}% damage to most bosses: they pray against {style}",
     "canvas.controller": "Controller",

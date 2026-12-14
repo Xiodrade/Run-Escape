@@ -11,12 +11,17 @@ by tier with real Construction furniture. It gives no power: nothing in it chang
   garden (the way in) and a parlour.
 - **Build mode** (a button by the hero's own, `toggleHouseBuild`) is as OSRS's: every hotspot with
   nothing built shows its placeholder (the cache's "X space" loc), walking up to a hotspot shows
-  what's there and what its next tier costs with a button to build it, and walking into a doorway
-  to an empty slot offers a room to add there. Out of build mode an empty hotspot shows nothing and
-  is open floor, and there are no prompts.
-- **Rooms** go on a grid of 7 by 7 slots, 8 tiles each. A room joins its neighbours through a
-  doorway in the middle of each side (`DOORWAY`), so a new one can go on any free slot beside one
-  the house has. The kinds, their prices and their hotspots are `scaperune/maps/houseRooms.ts`.
+  what's there and what its next tier costs with a button to build it, and a door to nothing shows
+  OSRS's white door hotspot (15305): walking into it offers a room to add past it. Out of build
+  mode an empty hotspot shows nothing and is open floor, a door to nothing is wall, and there are
+  no prompts but a trophy pedestal's find's name.
+- **Rooms** go on a grid of 7 by 7 slots, 8 tiles each, as the OSRS Wiki has them: every walled
+  room has its own four walls, and doors in the middle of the sides its kind has them on
+  (`HouseRoomKind.doors`: the garden, menagerie and trophy hall four, the parlour and dining room
+  three, the kitchen two at a corner, the costume room one). Two rooms join where both have a door
+  on the side they share (`isDoorJoined`). A new room is turned, a quarter at a time, to the least
+  turn that joins it to one there (`fitRotation`), and its hotspots turn with it (`turnSpot`). The
+  kinds, their prices and their hotspots are `scaperune/maps/houseRooms.ts`.
 - **Found pets live in the menageries**, a spot each (`petSpots`): none without one.
 - **Finds stand in the trophy halls**: each built pedestal shows one of the player's Collection
   log finds, the newest first, pets left out (`getHouseDisplays`), as an item model turning on it
@@ -45,8 +50,9 @@ hotspots, so the sink grows with the house without raising any one price.
 
 - **The map** is a ScapeRune recipe built from the player's rooms (`houseRecipe(layout)` in
   `scaperune/maps/playerHouse.ts`): each room's floor, Varrock's stone walls round the walled ones
-  (one wall between two rooms, a doorway in it where a room's beside), and every hotspot's
-  placeholder and tiers, in a black void. OSRS's own room templates are in squares the cache has
+  (two back to back between rooms, as OSRS's are, a doorway through both where their doors join),
+  every hotspot's placeholder and tiers, and a door hotspot stacked on the wall of each door to
+  nothing (`getOpenDoors`; the garden's on its open edge), in a black void. OSRS's own room templates are in squares the cache has
   no keys for, so the rooms are our own. It's on squares 96-98 by 140-142: the map manager draws
   nothing at x 100 or past it, which the first try at 100 found.
 - **The client builds it as the player goes in** (`GameClient.installHouse`): the squares for their
@@ -54,7 +60,11 @@ hotspots, so the sink grows with the house without raising any one price.
   `markRecipeInstalled` keeps `installRecipe` from putting the shipped recipe over them. The
   shipped recipe (`PLAYER_HOUSE_RECIPE`) is one of every room (`SHOWCASE_LAYOUT`), for the map's
   checks, its pinned hash and what the slim cache keeps. Adding a room pays, saves, and starts the
-  house again with the player where they stood (`addHouseRoom`, `startRun`'s `houseAt`).
+  house again with the player where they stood (`addHouseRoom`, `startRun`'s `houseAt`), behind a
+  loading screen (`leaveRun(false)`): through the title, the menu flashed up.
+- **Houses from before doors** (rooms with no turn, every side open) gave their rooms' and tiers'
+  coins back as they loaded (`getOldHouseRefund`), as the first hall did: under the doors' rules
+  their rooms might not join.
 - **Every tier of a hotspot, and its placeholder, stands on its spot at once**, stacked on its
   tiles (`Ground.place`, which doesn't refuse a taken tile; `Placer.solid` would), each as a copy
   of its loc that blocks nothing (`houseLoc`, `getWalkableLoc`). The sim blocks a hotspot's spots

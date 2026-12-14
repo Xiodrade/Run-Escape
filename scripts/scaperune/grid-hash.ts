@@ -43,7 +43,7 @@ const SHIPPED_HASHES: Record<string, string> = {
     ocellus: "63073742537ac80f65274cd79fc2d1e5889aac9960243b300ea56090efad2af0",
     // One of every kind of room (SHOWCASE_LAYOUT), each tier and placeholder a copy that blocks
     // nothing: a player's house is built from their own rooms as they enter it
-    player_house: "960009db87f1304d05733aecf75cf28b460653204ba3f652d4ec1f9787446659",
+    player_house: "5960da94759a3ca14250ecce644988166be6672bb1d73f17eeeca7dfa6a9d542",
 };
 
 const check = !!process.env.CHECK;
