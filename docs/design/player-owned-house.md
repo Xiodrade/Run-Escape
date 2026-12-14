@@ -37,8 +37,9 @@ More rooms, and more pieces in each, add to it without raising any one price.
   footprint, so its collision is the same whichever shows.
 - **The game hides all but the built tier** with the renderer's hidden locs, as the title screen
   hides its bushes (`setHiddenLocs`). The list is worked out when the house changes, not each
-  frame: a change reloads its map square, so it's a moment's hitch as a piece is built, never
-  while walking round.
+  frame: a change reloads its map squares, never while walking round. Each old square is drawn
+  until its new one can be (`MapManager.replaced`): before that, the whole hall blinked black for a
+  moment on the website's build as a piece was built.
 - **What's built** is `SaveData.house`, a piece's id to its tier (optional: no `SAVE_VERSION`
   change). `buildHouseTier` in `save.ts` checks the coins and the next tier, as `buyCosmetic` does,
   and the client writes it through `persist()`.
