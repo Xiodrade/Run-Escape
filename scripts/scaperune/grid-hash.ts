@@ -44,7 +44,7 @@ const SHIPPED_HASHES: Record<string, string> = {
     chambers_of_xeric: "6feea1fa60249f8ecffdbb16b5e42d07c63d7f1857279fccb2f0feb0dc2f7e7f",
     // One of every kind of room (SHOWCASE_LAYOUT), each tier and placeholder a copy that blocks
     // nothing: a player's house is built from their own rooms as they enter it
-    player_house: "58b98fbec9922b96cae3c43bceec9fe82c1a1868712f3f4fc44ca1a64bb40472",
+    player_house: "960009db87f1304d05733aecf75cf28b460653204ba3f652d4ec1f9787446659",
 };
 
 const check = !!process.env.CHECK;

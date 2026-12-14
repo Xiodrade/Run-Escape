@@ -1,6 +1,6 @@
 import type { Box } from "../core/world/ArenaGrid";
 import { tr } from "../i18n";
-import type { HouseHotspot } from "../scaperune/maps/houseRooms";
+import { HouseHotspot, isOnWall } from "../scaperune/maps/houseRooms";
 import {
     DOORWAY,
     GARDEN_SLOT,
@@ -226,8 +226,9 @@ export function getHouseHiddenLocs(house: HouseState, buildMode: boolean): numbe
 // blocks (houseLoc), so an empty spot is open floor.
 export function getHouseBoxes(house: HouseState): Box[] {
     const boxes: Box[] = [];
-    for (const { key, x, y, sizeX, sizeY } of eachSpot(house)) {
-        if (getHouseTier(house, key) >= 0) {
+    for (const { hotspot, key, x, y, sizeX, sizeY } of eachSpot(house)) {
+        // What hangs on a wall blocks nothing
+        if (getHouseTier(house, key) >= 0 && !isOnWall(hotspot)) {
             boxes.push({ x0: x, y0: y, x1: x + sizeX, y1: y + sizeY });
         }
     }
