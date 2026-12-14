@@ -4930,15 +4930,25 @@ export class Sim {
         if (testRoom) {
             return testRoom;
         }
-        const length =
-            (raid.rooms[index].at - (raid.rooms[index - 1]?.at ?? 0)) *
-            (this.hard && index > 0 ? (raid.hardWaves ?? 1) : 1);
+        const length = raid.rooms[index].at - (raid.rooms[index - 1]?.at ?? 0);
         return Math.max(length, raid.minWaveSeconds ?? RAID_MIN_WAVE_SECONDS);
+    }
+
+    // How fast a raid room's clock runs: Challenge Mode's later halls (RaidDef.hardWaves) faster,
+    // so all their waves and events still come, and their enemies scale as Normal's, in less time.
+    // Cut short instead, a hall lost its late elites and ring (review)
+    private raidHallPace(index: number): number {
+        const raid = this.map.raid;
+        const room = raid?.rooms[index];
+        return this.hard && index > 0 && room && !room.boss && !room.puzzle
+            ? 1 / (raid.hardWaves ?? 1)
+            : 1;
     }
 
     private get directorSeconds(): number {
         return this.map.raid
-            ? (this.tick - this.raidRoomStartTick) / TICKS_PER_SECOND
+            ? ((this.tick - this.raidRoomStartTick) / TICKS_PER_SECOND) *
+                  this.raidHallPace(this.raidRoom)
             : this.mapSeconds;
     }
 
@@ -14890,7 +14900,9 @@ export class Sim {
         this.raidStage = "waves";
         this.raidStageTick = this.tick;
         this.raidRoomStartTick = this.tick;
-        this.raidBossDueTick = this.tick + this.raidWaveLength(index) * TICKS_PER_SECOND;
+        this.raidBossDueTick =
+            this.tick +
+            Math.round((this.raidWaveLength(index) * TICKS_PER_SECOND) / this.raidHallPace(index));
         this.raidShopQueue = [];
         this.raidShopTick = undefined;
         this.eventIndex = 0;
@@ -15987,7 +15999,8 @@ export class Sim {
     // playtester missed the meat tree, the Olm's progress and more, each said once as it began
     // and gone. Read only.
     get bossHint(): BossHint | undefined {
-        if (!this.map.raid) {
+        // Asked every frame: nothing to say in a hall's waves, or off a raid
+        if (!this.map.raid || this.raidStage !== "boss") {
             return undefined;
         }
         const tick = this.tick;
@@ -16121,7 +16134,8 @@ export class Sim {
             const share = (e: Enemy) => e.hp / e.maxHp;
             const top = vanguards.reduce((a, b) => (share(b) > share(a) ? b : a));
             const low = vanguards.reduce((a, b) => (share(b) < share(a) ? b : a));
-            if (balance && vanguards.length > 1 && share(top) - share(low) > balance.warn) {
+            const calm = vanguards.some((e) => !e.bossState?.enraged);
+            if (balance && calm && vanguards.length > 1 && share(top) - share(low) > balance.warn) {
                 return hint("vanguards_level", [top.uid]);
             }
         }
@@ -16426,14 +16440,15 @@ export class Sim {
         // waves are experience enough
         const room = this.raidRoomDef;
         const levels = room?.boss || room?.puzzle ? (this.map.raid?.clearLevels ?? 0) : 0;
+        // The party's levels are shared (Hero): once for all of them, not once a hero
+        if (levels > 0) {
+            this.xp += this.xpForLevel(this.level + levels) - this.xpForThisLevel;
+        }
         for (const hero of this.heroes) {
             this.use(hero);
             const points = Math.round(scores[hero.index] * this.petPoints(hero));
             hero.raidPoints += points;
             hero.raidPointsEarned += points;
-            if (levels > 0 && !hero.left) {
-                this.xp += this.xpForLevel(this.level + levels) - this.xpForThisLevel;
-            }
             this.emit(
                 {
                     type: "notice",
@@ -16445,7 +16460,7 @@ export class Sim {
                               ? "Puzzle solved! "
                               : "Waves cleared! ") +
                         `+${points} raid points, +${coins.toLocaleString("en-GB")} coins` +
-                        (levels > 0 && !hero.left ? `, +${levels} levels.` : "."),
+                        (levels > 0 ? `, +${levels} levels.` : "."),
                 },
                 true,
             );
@@ -18667,9 +18682,21 @@ export class Sim {
 
     // Whether a circle's into one of Ba-Ba's boulders' rocks (BossAttackDef.leavesCover)
     private inCoverRock(x: number, y: number, radius: number): boolean {
-        return this.tombsCover.some(
+        return this.coverRockAt(x, y, radius) !== undefined;
+    }
+
+    // The rock a circle's into, but this one
+    private coverRockAt(
+        x: number,
+        y: number,
+        radius: number,
+        but?: Sim["tombsCover"][number],
+    ): Sim["tombsCover"][number] | undefined {
+        return this.tombsCover.find(
             (rock) =>
-                this.tick < rock.endTick && fm.hypot(x - rock.x, y - rock.y) < rock.radius + radius,
+                rock !== but &&
+                this.tick < rock.endTick &&
+                fm.hypot(x - rock.x, y - rock.y) < rock.radius + radius,
         );
     }
 
@@ -20961,7 +20988,9 @@ export class Sim {
             this.emit({ type: "bossesDrifted" });
             return;
         }
-        if (gap > balance.warn && this.tick >= (lead.swirlUntil ?? 0)) {
+        // Warned while there's still something to save: not once they're all enraged
+        const calm = group.some((e) => !e.bossState!.enraged);
+        if (calm && gap > balance.warn && this.tick >= (lead.swirlUntil ?? 0)) {
             const ticks = secondsToTicks(BALANCE_SWIRL);
             lead.swirlUntil = this.tick + ticks;
             for (const e of top === low ? [top] : [top, low]) {
@@ -22643,10 +22672,12 @@ export class Sim {
         dirY: number,
         length: number,
         rocks = false,
-    ): { x: number; y: number; stuck: boolean } {
+    ): { x: number; y: number; stuck: boolean; rock?: { x: number; y: number } } {
         const pillars = this.map.features?.pillars;
-        // A rock it's already against doesn't stop it (line.rocks): only one it runs into
-        const against = rocks && this.inCoverRock(enemy.x, enemy.y, enemy.radius);
+        // A rock it's already against doesn't stop it (line.rocks): only one it runs into. Only
+        // that one: skipping every rock once it started against one, it charged through the next
+        // (review)
+        const against = rocks ? this.coverRockAt(enemy.x, enemy.y, enemy.radius) : undefined;
         let x = enemy.x;
         let y = enemy.y;
         for (let along = DASH_STEP; along <= length + 1e-9; along += DASH_STEP) {
@@ -22657,10 +22688,14 @@ export class Sim {
             }
             // One of Ba-Ba's boulders' rocks: stopped short of it. Only her Rampage is stunned by one
             // (stepSurge), so hiding behind a rock from her lunges doesn't stun her every time.
-            if (this.tombsCover.length > 0 && this.inCoverRock(nx, ny, enemy.radius)) {
-                if (!against) {
-                    return { x, y, stuck: rocks };
-                }
+            const rock =
+                this.tombsCover.length > 0
+                    ? this.coverRockAt(nx, ny, enemy.radius, against)
+                    : undefined;
+            if (rock) {
+                return { x, y, stuck: rocks, rock: rocks ? { x: rock.x, y: rock.y } : undefined };
+            }
+            if (against && this.coverRockAt(nx, ny, enemy.radius) === against) {
                 continue;
             }
             const inTheWay = this.heroes.some(
@@ -22694,6 +22729,7 @@ export class Sim {
             startTick: this.tick,
             endTick: this.tick + Math.max(1, Math.round((length / DASH_SPEED) * TICKS_PER_SECOND)),
             stuck: end.stuck,
+            rockAt: end.rock,
         };
     }
 
@@ -22725,18 +22761,12 @@ export class Sim {
                 enemy.y + (dy / length) * enemy.radius,
             );
             this.dropGuard(enemy, guard.stun, true, dash.attack.line?.rocks ? "Rubble" : "Pillar");
-            // And breaks the rock it ran into (a playtester's idea): each one stops one charge
-            if (dash.attack.line?.rocks) {
-                const aheadX = enemy.x + (dx / length) * DASH_STEP * 2;
-                const aheadY = enemy.y + (dy / length) * DASH_STEP * 2;
-                for (const rock of this.tombsCover) {
-                    if (
-                        this.tick < rock.endTick &&
-                        fm.hypot(aheadX - rock.x, aheadY - rock.y) < rock.radius + enemy.radius
-                    ) {
-                        rock.endTick = this.tick;
-                    }
-                }
+            // And breaks the rock it ran into (a playtester's idea): each one stops one charge.
+            // That rock alone, not a wall's or a pillar's neighbour (review)
+            const at = dash.rockAt;
+            const rock = at && this.tombsCover.find((r) => r.x === at.x && r.y === at.y);
+            if (rock) {
+                rock.endTick = this.tick;
             }
         }
     }

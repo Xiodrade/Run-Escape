@@ -68,6 +68,8 @@ const BOSS_TEXT_LEAVES = new Set([
     "blastMessage",
     // An arrival's pull, anchored (BossArrivalDef)
     "boundMessage",
+    // Bosses kept level let drift apart (BossDef.balance)
+    "enrageMessage",
 ]);
 
 // What's said deeper in an attack's definition

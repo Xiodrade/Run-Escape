@@ -246,6 +246,8 @@ const GROUND_ARROW_REACH = 2.5;
 // top of what it marks in tiles, and how far it bobs in pixels
 const HINT_ARROW_SCALE = 1.2;
 const HINT_ARROW_GAP = 0.6;
+// No spot for the hint arrow (drawHintArrows), shared rather than made every frame
+const NO_SPOTS: readonly { x: number; y: number; kind: "pillar" | "vent" }[] = [];
 // How far over a brazier's foot its timer sits, in tiles: above its flames (drawBrazierTimers)
 const BRAZIER_TIMER_HEIGHT = 2.4;
 const HINT_ARROW_BOB = 10;
@@ -2753,9 +2755,13 @@ export class BossFightView {
         const bob = Math.abs(Math.sin(now / 200)) * HINT_ARROW_BOB * scale;
         // A Chambers boss's mechanic: over what to hit or stand on (Sim.bossHint)
         const bossHint = sim.bossHint;
-        const arrowed = new Set(bossHint?.uids);
+        const arrowed = bossHint?.uids;
         for (const enemy of sim.enemies) {
-            if ((!enemy.def.hintArrow && !arrowed.has(enemy.uid)) || enemy.dead || enemy.flung) {
+            if (
+                (!enemy.def.hintArrow && !arrowed?.includes(enemy.uid)) ||
+                enemy.dead ||
+                enemy.flung
+            ) {
                 continue;
             }
             const p = this.overHead(overlay, sim, enemy, alpha, HINT_ARROW_GAP);
@@ -2785,10 +2791,15 @@ export class BossFightView {
                       kind: hint.kind === "brazier" || hint.kind === "barrier" ? "pillar" : "vent",
                   }
                 : undefined);
-        const spots = [
-            ...(issue ? [issue] : []),
-            ...(bossHint?.spots ?? []).map((spot) => ({ ...spot, kind: "vent" as const })),
-        ];
+        const spots =
+            bossHint && bossHint.spots.length > 0
+                ? [
+                      ...(issue ? [issue] : []),
+                      ...bossHint.spots.map((spot) => ({ ...spot, kind: "vent" as const })),
+                  ]
+                : issue
+                  ? [issue]
+                  : NO_SPOTS;
         for (const issue of spots) {
             const top = this.ground(sim, issue.x, issue.y) - (issue.kind === "pillar" ? 3.2 : 1.6);
             const p = overlay.project(issue.x, top, issue.y, this.a);

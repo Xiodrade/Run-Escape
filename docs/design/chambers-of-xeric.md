@@ -372,16 +372,16 @@ pickaxe becomes a reach rule, so melee and short-range builds shine and others m
 **Borrowed, from Justiciar Zachariah: the rockfall leaves cover** that a guardian's charge
 breaks on (`leavesCover`, stunned by a lunge into cover).
 
-Built as: two guardians (7569, 7570; the dormant 7571 and 7572 never fight) are the room's boss
-and its `others`, `stationary`, in the cave the passage comes down into. `EnemyDef.upClose`: a
-hit from a hero more than 3 tiles from a guardian's edge does 30% (the bot walks up to them).
-Rockfall is a `blast` under a `shadow` with a boulder (NPC 4502, loc 29740's model) falling into
-it, `spaced` and `shared` so the two take turns, and `leavesCover`: the rock lies 10 seconds,
-solid (off the Tombs, `stepTombsCover` runs from the main step). Charge is a lunge with
-`line.rocks`: a rock in its way stops it dead and stuns it (`guard`, `stunGrace`), and breaks
-(`stepDash`: a playtester's idea, so each rock stops one charge); one it's already against doesn't. Dancing with Statues is a `kill` of either without a Rockfall. Their
-slash, slam, charge and death seqs (7527, 7516, 7528, 7533) are picked by reach and height, not
-seen.
+Built as: two guardians (7569, 7570; the dormant 7571 and 7572 never fight) are the room's boss and
+its `others`, `stationary`, in the cave the passage comes down into. `EnemyDef.upClose`: a hit from
+a hero more than 3 tiles from a guardian's edge does 30% (the bot walks up to them). Rockfall is a
+`blast` under a `shadow` with a boulder (NPC 4502, loc 29740's model) falling into it, `spaced` and
+`shared` so the two take turns, and `leavesCover`: the rock lies 10 seconds, solid (off the Tombs,
+`stepTombsCover` runs from the main step). Charge is a lunge with `line.rocks`: a rock in its way
+stops it dead and stuns it (`guard`, `stunGrace`), and breaks (`stepDash`: a playtester's idea, so
+each rock stops one charge); one it's already against doesn't. Dancing with Statues is a `kill` of
+either without a Rockfall. Their slash, slam, charge and death seqs (7527, 7516, 7528, 7533) are
+picked by reach and height, not seen.
 
 **Custom: they crumble and reform.** At half its hitpoints (held there) a guardian can't be hurt for
 10 seconds: it opens with Reform, four Rubble (the fallen rock's NPC, 4502, smaller: loc 29740 drew
@@ -619,9 +619,11 @@ doesn't drip, and feeds at 10 or at what's still wanted.
 - `MapDef.hard`: enemies' hitpoints and damage up, bullets up. Hitpoints 1.4 times Normal's (2 at
   first): a playtester's raid ran 49 minutes to its thirteenth room of sixteen, twice the Theatre's
   expert mode or a 500 Tombs, at about four minutes a room.
-- Its second and third halls two and a half minutes rather than four (`RaidDef.hardWaves`, 0.625
-  of each hall's time past the first's), with every room's levels (`clearLevels`) making up their
-  experience. The first keeps its four: shorter, the bot met Tekton at level 3 to 12 and died.
+- Its second and third halls two and a half minutes rather than four: their clock runs 1.6 times
+  as fast (`RaidDef.hardWaves`, `Sim.raidHallPace`), so every wave, elite and ring still comes and
+  their enemies scale as Normal's (cut short at first, they lost their late elites and ring). The
+  first keeps its four: shorter, the bot met Tekton at level 3 to 12 and died. Every room's levels
+  (`clearLevels`) make up the experience.
 - Every room, in order.
 - Each boss's `hard: true` attacks (sections 5 and 6).
 - Each boss's OSRS weakness, as `EnemyDef.hardProtects` (`CM_RESISTS` in `chambers.ts`): another

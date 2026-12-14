@@ -654,6 +654,7 @@
     "notice.waves_cleared": "Waves cleared! +{points} raid points, +{coins} coins.",
     "notice.puzzle_solved": "Puzzle solved! +{points} raid points, +{coins} coins.",
     "notice.room_cleared_levels": "Room cleared! Boss down in {time}: +{points} raid points, +{coins} coins, +{levels} levels.",
+    "notice.vanguard_spots": "Each Vanguard protects from the style of the spot it's on!",
     "notice.puzzle_solved_levels": "Puzzle solved! +{points} raid points, +{coins} coins, +{levels} levels.",
     "notice.akkha_turns": "Akkha turns to {style}, and protects from {protects}!",
     "notice.protects_from": "{boss} protects from {styles}!",

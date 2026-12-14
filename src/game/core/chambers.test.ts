@@ -25,6 +25,7 @@ import {
     TightropePuzzleDef,
     emptyStats,
 } from "../content/types";
+import { WEAPONS, getWeaponStyle } from "../content/weapons";
 import { CrabsRoom, IceDemonRoom, Sim, TICKS_PER_SECOND, ThievingRoom, TightropeRoom } from "./Sim";
 import { createSave, isHardUnlocked } from "./save";
 import { makeGrid } from "./world/testGrid";
@@ -685,7 +686,15 @@ describe("the Vanguards", () => {
                 hard ? [["ranged"], ["melee"], ["magic"]] : [undefined, undefined, undefined],
             );
             if (hard) {
+                // Its hits too: a ranged one on the south spot does a share of a magic one's
                 const [first] = three;
+                const hit = (style: string) => {
+                    const weapon = WEAPONS.find((w) => getWeaponStyle(w) === style)!;
+                    (sim as unknown as { damageSource: string }).damageSource =
+                        `weapon:${weapon.id}`;
+                    return sim.damageEnemy(first, 100, 0, first.x, first.y);
+                };
+                expect(hit("ranged")).toBeLessThan(hit("magic") * 0.5);
                 first.x = spots[1].x;
                 first.y = spots[1].y;
                 expect(sim.protectsOf(first)?.styles).toEqual(["melee"]);
@@ -718,10 +727,16 @@ describe("the Vanguards", () => {
         const events = sim.takeEvents();
         expect(events.filter((e) => e.type === "enemyHealed")).toHaveLength(0);
         expect(events.filter((e) => e.type === "bossEnraged")).toHaveLength(3);
+        // What Perfectly Balanced goes by, once
+        expect(events.filter((e) => e.type === "bossesDrifted")).toHaveLength(1);
         for (const e of [melee, ranged, magic]) {
             expect(e.bossState!.enraged).toBe(true);
         }
         expect(ranged.hp).toBeCloseTo(ranged.maxHp * 0.55, 0);
+        // Nothing left to warn of: no swirl, no hint, no second drift
+        seconds(sim, 3);
+        expect(sim.takeEvents().some((e) => e.type === "bossesDrifted")).toBe(false);
+        expect(sim.bossHint?.kind).not.toBe("vanguards_level");
     });
 
     it("enrage only the last one standing", () => {
@@ -1656,6 +1671,42 @@ describe("the Guardians", () => {
             expect(sim.tombsCover.includes(rock)).toBe(against);
         }
     });
+
+    it("are stopped by the next rock in a charge begun against another, which stays (review)", () => {
+        const sim = fight(map);
+        seconds(sim, 0.5);
+        const guardian = boss(sim, "cox_guardian");
+        for (const e of sim.enemies) {
+            if (e !== guardian && !e.dead) {
+                e.x = 1010.5;
+                e.y = 1010.5;
+            }
+        }
+        sim.player.x = guardian.x;
+        sim.player.y = guardian.y + 7;
+        const rock = (y: number) => ({
+            x: guardian.x,
+            y,
+            radius: 0.8,
+            endTick: sim.tick + 20 * TICKS_PER_SECOND,
+            look: "cox_guardian_boulder",
+        });
+        const against = rock(guardian.y + guardian.radius + 0.5);
+        const ahead = rock(guardian.y + 5);
+        sim.tombsCover.push(against, ahead);
+        guardian.bossState!.windup = undefined;
+        startAttack(sim, guardian, "Charge");
+        let stunned = false;
+        for (let i = 0; i < 3 * TICKS_PER_SECOND; i++) {
+            sim.player.x = guardian.x;
+            sim.player.invulnerable = 1e6;
+            sim.step();
+            stunned ||= sim.isStunned(guardian);
+        }
+        expect(stunned).toBe(true);
+        expect(sim.tombsCover.includes(ahead)).toBe(false);
+        expect(sim.tombsCover.includes(against)).toBe(true);
+    });
 });
 
 describe("the Muttadiles", () => {
@@ -2259,6 +2310,14 @@ describe("the raid puzzles' hints (playtest)", () => {
         const map: MapDef = { ...fightMap("ice_demon"), id: "test_ice_demon_fire" };
         MAP_BY_ID.delete("test_ice_demon");
         MAP_BY_ID.set(map.id, map);
+        try {
+            fireTwice(map);
+        } finally {
+            MAP_BY_ID.delete(map.id);
+        }
+    });
+
+    function fireTwice(map: MapDef): void {
         const sim = fight(map);
         seconds(sim, 1);
         const demon = boss(sim, "ice_demon");
@@ -2272,8 +2331,7 @@ describe("the raid puzzles' hints (playtest)", () => {
         // Armour takes its share off after, so a little under twice
         expect(fire).toBeGreaterThan(hit("fire_spells") * 1.6);
         demon.def = weak;
-        MAP_BY_ID.delete(map.id);
-    });
+    }
 });
 
 describe("a raid room cleared", () => {
@@ -2306,8 +2364,60 @@ describe("a raid room cleared", () => {
         MAP_BY_ID.delete(MAP.id);
     });
 
+    it("runs Challenge Mode's later halls on a quicker clock, all their waves and events in", () => {
+        const HALLS: MapDef = {
+            ...MAP,
+            id: "test_hard_halls",
+            raid: {
+                rooms: [
+                    { ...room(undefined), at: 240 },
+                    { ...room(undefined), at: 480 },
+                ],
+                minWaveSeconds: 0,
+                hardWaves: 0.625,
+            },
+        };
+        MAP_BY_ID.set(HALLS.id, HALLS);
+        for (const hard of [false, true]) {
+            const sim = fight(HALLS, hard);
+            seconds(sim, 0.1);
+            // The first hall as it is
+            expect(sim.timeLeftForBoss).toBeCloseTo(240, 0);
+            sim["beginRaidRoom"](1);
+            expect(sim.timeLeftForBoss).toBeCloseTo(hard ? 150 : 240, 0);
+            // Its clock at the hall's end, where its last event's due, either way
+            seconds(sim, hard ? 149.9 : 239.9);
+            expect(sim["directorSeconds"]).toBeCloseTo(240, 0);
+        }
+        MAP_BY_ID.delete(HALLS.id);
+    });
+
     it("levels the party up, past its halls (playtest: too few levels by the seventh room)", () => {
-        const sim = fight(MAP);
+        for (const party of [1, 2]) {
+            levelsUp(party);
+        }
+    });
+
+    // Three levels for the room's clear, once for the party, whose levels are shared (review: a
+    // party of four went up twelve)
+    function levelsUp(party: number): void {
+        const sim =
+            party === 1
+                ? fight(MAP)
+                : new Sim({
+                      grid: makeGrid(field(), 1000, 1000),
+                      mapId: MAP.id,
+                      characterId: "",
+                      metaStats: emptyStats(),
+                      seed: 3,
+                      spawnX: 1030.5,
+                      spawnY: 1030.5,
+                      party: Array.from({ length: party }, (_, i) => ({
+                          name: `p${i}`,
+                          characterId: "warrior",
+                          metaStats: emptyStats(),
+                      })),
+                  });
         for (let i = 0; i < 10 * TICKS_PER_SECOND && !sim.shownBoss; i++) {
             seconds(sim, 1 / TICKS_PER_SECOND);
         }
@@ -2323,9 +2433,11 @@ describe("a raid room cleared", () => {
                 }
             }
         }
-        expect(sim.xp).toBeGreaterThanOrEqual(
-            (sim as unknown as { xpForLevel(l: number): number }).xpForLevel(before + 3),
-        );
+        // The rat's own experience is a sliver of a level: three, not six
+        const xpFor = (level: number) =>
+            (sim as unknown as { xpForLevel(l: number): number }).xpForLevel(level);
+        expect(sim.xp).toBeGreaterThanOrEqual(xpFor(before + 3));
+        expect(sim.xp).toBeLessThan(xpFor(before + 4));
         expect(notices.some((n) => n.endsWith("+3 levels."))).toBe(true);
-    });
+    }
 });

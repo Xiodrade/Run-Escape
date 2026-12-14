@@ -7,17 +7,19 @@ the version in the corner).
 
 ### Added
 
-- The Chambers of Xeric says what each room wants of you while it's going on, under the boss's
-  bar or at the top of the screen, with the hint arrow over what to hit, stand on or carry: the
-  Ice demon's saplings and braziers, the crab to hold and its colour, the chest or trough in
-  Thieving, the Tightrope's keystone and barrier, Vasa's crystal, the meat tree and the
+- The Chambers of Xeric's hints, by Okaeri: each room says what it wants of you while it's going
+  on, under the boss's bar or at the top of the screen, with the hint arrow over what to hit, stand
+  on or carry: the Ice demon's saplings and braziers, the crab to hold and its colour, Thieving's
+  chest or trough, the Tightrope's keystone and barrier, Vasa's crystal, the meat tree and the
   Muttadile's eggs, the Guardians' rubble, the shamans' spawn, Vespula's soldiers and portal, the
   Vanguard to hit, the mystics' glow, and the Great Olm's claws, head, portal and pools.
-- The Chambers of Xeric's rooms of several bosses show a bar for each, and the Great Olm and the
-  Muttadiles show which phase you're on.
-- The Ice demon's braziers show how much kindling each holds and how long it has left, and the
-  Tightrope shows how many keystones you've brought back.
-- On Challenge Mode, each of the Vanguards' spots protects from a style, whoever's standing on it.
+- The Chambers of Xeric's boss bars, by Okaeri: rooms of several bosses show a bar for each, the
+  Great Olm and the Muttadiles show which phase you're on, and a bar turns blue, at the top of the
+  screen and over the boss's head, while it can't be hurt.
+- The Ice demon's braziers, by Okaeri: each shows how much kindling it holds and how long it has
+  left, and the Tightrope shows how many keystones you've brought back.
+- The Vanguards on Challenge Mode, by Okaeri: each of their spots protects from a style, whoever's
+  standing on it.
 - Your own house, by Okaeri: a House tile on the title screen takes you into a garden and a
   parlour. Turn on build mode to see every furniture space, build there with your banked coins and
   upgrade a tier at a time, and add rooms through the doorways: a kitchen, a dining room, a
@@ -27,19 +29,25 @@ the version in the corner).
 
 ### Changed
 
-- Each boss or puzzle room you clear in the Chambers of Xeric levels you up three times.
-- Fire spells hit the Ice demon twice as hard.
-- The Vanguards enrage when their health drifts too far apart, instead of healing back to full.
-  Perfectly Balanced is now killing them without that happening.
-- A Guardian's charge breaks the fallen rock it runs into, so each rock stops one charge.
-- The Chambers of Xeric's Challenge Mode is shorter: its bosses have less health, and its second
-  and third halls last two and a half minutes.
-- Vasa's boulders, Tekton's anvil sparks and the shamans' acid are marked plainly on the floor.
-- A boss's bar, at the top of the screen and over its head, turns blue while it can't be hurt.
+- The Chambers of Xeric, by Okaeri: each boss or puzzle room you clear levels you up three times,
+  and fire spells hit the Ice demon twice as hard.
+- The Vanguards, by Okaeri: drifting too far apart enrages them instead of healing them back to
+  full, and Perfectly Balanced is now killing them without that happening.
+- The Guardians, by Okaeri: a charge breaks the fallen rock it runs into, so each rock stops one.
+- The Chambers of Xeric's Challenge Mode, by Okaeri: its bosses have less health, and its second
+  and third halls last two and a half minutes, their waves and elites coming quicker.
+- Raid loot, by Okaeri: once a Theatre of Blood or Chambers of Xeric room is cleared, what's on
+  its floor flies to you before the supply chest comes up, and once a Tombs of Amascut path's
+  boss is beaten, its floor's loot flies to you before you're taken back to the Nexus.
 
 ### Fixed
 
-- The Great Olm's portal stays up until his bolt lands, so standing in it saves you.
+- The Great Olm's portal stays up until his bolt lands, so standing in it saves you. Fixed by
+  Okaeri.
+- Vasa's boulders, Tekton's anvil sparks and the shamans' acid are marked plainly on the floor:
+  they were too faint to see. Fixed by Okaeri.
+- A Guardian charging from beside one fallen rock is stopped by the next one in its way, not
+  carried through it. Fixed by Okaeri.
 
 ## 0.42.0 - 2026-12-14
 

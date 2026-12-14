@@ -238,6 +238,12 @@ const SENTENCES: Sentence[] = [
         params: ["style", "protects"],
         names: ["style", "protects"],
     },
+    // Before "protects from" too, which would take "Each Vanguard" for a boss's name
+    {
+        pattern: /^Each Vanguard protects from the style of the spot it's on!$/,
+        key: "notice.vanguard_spots",
+        params: [],
+    },
     {
         pattern: /^(.+?) protects from (.+)!$/,
         key: "notice.protects_from",

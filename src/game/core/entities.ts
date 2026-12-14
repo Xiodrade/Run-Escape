@@ -347,6 +347,8 @@ export type BossState = {
         startTick: number;
         endTick: number;
         stuck: boolean;
+        // The rock that stopped it (line.rocks), where it lies: it breaks as the dash ends
+        rockAt?: { x: number; y: number };
     };
     // BossDef.shadowRealm, exhumes or yellows: how many have begun, and the one it's in, until
     // endTick or, for exhumes, its exhumeds are all smothered (left, -1 for the others)
