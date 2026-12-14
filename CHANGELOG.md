@@ -9,7 +9,8 @@ the version in the corner).
 
 - Your own house, by Okaeri: a House tile on the title screen takes you in to walk round and
   build furniture with your banked coins, from a clay fireplace and oak cape rack up to marble and
-  magic, a tier at a time. It's for looks only.
+  magic, a tier at a time. It's for looks only. Pick it in a co-op room to show your friends
+  round while you build.
 
 ## 0.41.0 - 2026-12-10
 

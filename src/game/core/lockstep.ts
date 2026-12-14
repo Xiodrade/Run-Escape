@@ -4,6 +4,7 @@
 // who chose what. Everyone applies the same events at the same frames, so
 // their copies of the run stay the same to the bit (see fmath.ts). No DOM
 // here; client/coop sends the frames about.
+import { HOUSE_FURNITURE } from "../content/house";
 import { ChestAction } from "./Loot";
 import { Sim } from "./Sim";
 
@@ -25,7 +26,10 @@ export type CoopAction =
     | { kind: "leaveEvent" }
     // The fight's button (MapDef.fight.ability), or a hero's own by its place
     // (CharacterDef.abilities)
-    | { kind: "ability"; index?: number };
+    | { kind: "ability"; index?: number }
+    // The house's piece built to a tier: the host's alone (CoopRun takes none from a guest), as
+    // it's their house and their coins
+    | { kind: "house"; id: string; tier: number };
 
 // Something that happens to a hero just before frame `frame` is stepped:
 // what they're pressing now (as whole numbers, -127 to 127), what they did,
@@ -55,7 +59,7 @@ export function cleanAction(value: unknown): CoopAction | undefined {
     if (!value || typeof value !== "object") {
         return undefined;
     }
-    const { kind, index, action } = value as Record<string, unknown>;
+    const { kind, index, action, id, tier } = value as Record<string, unknown>;
     const isIndex = typeof index === "number" && Number.isInteger(index) && index >= 0;
     switch (kind) {
         case "choose":
@@ -79,6 +83,12 @@ export function cleanAction(value: unknown): CoopAction | undefined {
             return CHEST_ACTIONS.includes(action as ChestAction)
                 ? { kind, action: action as ChestAction }
                 : undefined;
+        case "house": {
+            const piece = HOUSE_FURNITURE.find((p) => p.id === id);
+            return piece && Number.isInteger(tier) && (tier as number) >= 0
+                ? { kind, id: piece.id, tier: Math.min(tier as number, piece.tiers.length - 1) }
+                : undefined;
+        }
         default:
             return undefined;
     }
@@ -213,6 +223,8 @@ export function applyAction(sim: Sim, action: CoopAction): boolean {
             return true;
         case "ability":
             return sim.useAbility(action.index ?? 0);
+        case "house":
+            return sim.buildHouse(action.id, action.tier);
     }
 }
 

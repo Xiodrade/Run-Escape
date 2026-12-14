@@ -23,7 +23,7 @@ import {
     gauntletOrderKey,
     isGauntletOrder,
 } from "../content/gauntlet";
-import { HOUSE_FURNITURE, getHouseTier, getNextHousePrice } from "../content/house";
+import { HOUSE_FURNITURE, cleanHouse, getHouseTier, getNextHousePrice } from "../content/house";
 import { INVADER_BY_ID } from "../content/invaders";
 import {
     InvocationPreset,
@@ -617,18 +617,9 @@ export function migrateSave(raw: unknown): SaveData {
             save.coins += getHiltRefund(data.cosmetics);
         }
     }
-    // The house: a tier each, for pieces there are, within their tiers
-    if (data.house && typeof data.house === "object") {
-        const house: Record<string, number> = {};
-        for (const piece of HOUSE_FURNITURE) {
-            const tier = (data.house as Record<string, unknown>)[piece.id];
-            if (Number.isInteger(tier) && (tier as number) >= 0) {
-                house[piece.id] = Math.min(tier as number, piece.tiers.length - 1);
-            }
-        }
-        if (Object.keys(house).length > 0) {
-            save.house = house;
-        }
+    const house = cleanHouse(data.house);
+    if (house) {
+        save.house = house;
     }
     // A time a Date can hold, or the reminder couldn't tell its day
     const exported = data.lastExported;

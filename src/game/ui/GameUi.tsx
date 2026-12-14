@@ -1809,7 +1809,11 @@ function HousePrompt({
             <div>
                 {house.name}: {house.built ?? t("ui.house.empty")}
             </div>
-            {house.next !== undefined && house.price !== undefined ? (
+            {house.host !== undefined ? (
+                <div className="ui-house-done">
+                    {t("ui.house.host_builds", { name: house.host })}
+                </div>
+            ) : house.next !== undefined && house.price !== undefined ? (
                 <button
                     type="button"
                     className="ui-button ui-house-build"
@@ -5361,7 +5365,14 @@ function PauseModal({
     const { titleId, dialogProps } = useDialog<HTMLDivElement>({ modal: !coop });
     const [confirm, confirmDialog] = useConfirm();
     const host = coop && ui.coop.room?.hostId === ui.coop.you;
+    // A walk round the house: nothing to give up, so out with no asking (the host's guests come
+    // back to the room with them)
+    const inHouse = hud.mapId === HOUSE_MAP.id;
     const quit = async () => {
+        if (inHouse) {
+            client.quitRun();
+            return;
+        }
         const answer = await confirm(
             coop
                 ? {
@@ -5487,11 +5498,17 @@ function PauseModal({
                 <div className="ui-row ui-pause-actions">
                     <button
                         className="ui-button ui-pause-action"
-                        title={host ? t("pause.quit.host_warning") : undefined}
+                        title={host && !inHouse ? t("pause.quit.host_warning") : undefined}
                         onClick={quit}
                     >
                         <ItemIcon objId={-1} spriteId={PAUSE_TAB_SPRITES.giveUp} size={24} />
-                        <span>{coop ? t("pause.quit.leave") : t("pause.quit.give_up")}</span>
+                        <span>
+                            {inHouse
+                                ? t("pause.quit.leave_house")
+                                : coop
+                                  ? t("pause.quit.leave")
+                                  : t("pause.quit.give_up")}
+                        </span>
                     </button>
                     <button
                         id="pause-tab-collection"

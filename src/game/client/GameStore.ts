@@ -307,6 +307,8 @@ export type HudNumbers = {
         next?: string;
         price?: number;
         afford: boolean;
+        // A co-op guest's: whose house it is (only they build)
+        host?: string;
     };
     // The Tombs' Apmeken room: the wave it's on, of how many, and whether it's still waiting for
     // the party to walk through the barrier, or beaten

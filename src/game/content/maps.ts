@@ -43,8 +43,8 @@ import {
 } from "./duke";
 import { ENEMY_BY_ID, getEnemy } from "./enemies";
 import { FUN_MAPS } from "./fun/maps";
-import { HOUSE_MAP } from "./house";
 import { GHORROCK_COLD, GHORROCK_EVENTS, GHORROCK_WAVES } from "./ghorrock";
+import { HOUSE_MAP } from "./house";
 import { LASSAR_EVENTS, LASSAR_REALM, LASSAR_WAVES } from "./lassar";
 import {
     AWAKENED_LEVIATHAN_ID,
@@ -1000,6 +1000,11 @@ export const DEV_MAPS: MapDef[] = showDevMaps ? SCAPERUNE_DEV_MAPS.map(createDev
 export const ALL_MAPS: MapDef[] = [...MAPS, ...RAID_MAPS, ...FUN_MAPS, HOUSE_MAP, ...DEV_MAPS];
 
 export const MAP_BY_ID: Map<string, MapDef> = new Map(ALL_MAPS.map((m) => [m.id, m]));
+
+// What a co-op room can be on, in the lobby's order: the house last, the host's
+export const COOP_MAPS: MapDef[] = [...MAPS, ...RAID_MAPS, ...FUN_MAPS, HOUSE_MAP].filter(
+    isCoopMap,
+);
 
 // The map generator's latest map (scaperune/MapGeneratorScreen.tsx). A new object
 // each time, which is how the minimap knows it's another map.

@@ -433,6 +433,8 @@ describe("co-op lockstep", () => {
             { action: { kind: "choose", index: 1.5 } },
             { action: { kind: "nope" } },
             { action: { kind: "chest", action: "burn" } },
+            // The house is the host's to build
+            { action: { kind: "house", id: "table", tier: 0 } },
         ];
         for (const message of bad) {
             run.receiveUp("guest1", message as UpMessage);

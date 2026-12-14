@@ -13,7 +13,9 @@ export const HOUSE_MAP_ID = "player_house";
 
 // What each tier costs, the same ladder for every piece: steep, as it's for coins with nothing
 // left to buy (about 10,000 a raid with everything bought)
-export const HOUSE_TIER_PRICES = [5_000, 20_000, 75_000, 250_000, 600_000, 1_500_000];
+export const HOUSE_TIER_PRICES = [2_500, 10_000, 37_500, 125_000, 300_000, 750_000];
+
+export type HouseTiers = Record<string, number>;
 
 // How near a piece's spot (tiles, from its edge) its prompt shows
 export const HOUSE_REACH = 2;
@@ -46,6 +48,22 @@ export function houseFurnitureName(piece: HouseFurniture): string {
 
 export function houseTierName(piece: HouseFurniture, tier: number): string {
     return tr(`house.${piece.id}.tier.${tier + 1}`, piece.tiers[tier].name);
+}
+
+// A house as a save or a co-op host sent it, made clean: a tier each for pieces there are,
+// within their tiers. Undefined when nothing's built.
+export function cleanHouse(value: unknown): HouseTiers | undefined {
+    if (!value || typeof value !== "object") {
+        return undefined;
+    }
+    const house: HouseTiers = {};
+    for (const piece of HOUSE_FURNITURE) {
+        const tier = (value as Record<string, unknown>)[piece.id];
+        if (Number.isInteger(tier) && (tier as number) >= 0) {
+            house[piece.id] = Math.min(tier as number, piece.tiers.length - 1);
+        }
+    }
+    return Object.keys(house).length > 0 ? house : undefined;
 }
 
 // The tier a piece is built to, -1 for none

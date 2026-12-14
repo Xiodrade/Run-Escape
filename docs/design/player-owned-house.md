@@ -12,13 +12,18 @@ magic. It gives no power: nothing in it changes a run.
   the next tier costs, with a button to build it. Building takes the coins from the bank and the
   piece changes in front of them.
 - Leaving goes back to the title, with no results screen and no run recorded.
+- **In co-op** the room's host can pick the house (it's last in the lobby's maps, `COOP_MAPS`).
+  Everyone walks round the host's house, and only the host builds: a guest's prompt says whose
+  house it is.
 
 ## 2. Why it's a sink
 
 A sink has to keep taking coins after the capped things are bought, so prices climb steeply by
 tier, the same ladder for every piece (`HOUSE_TIER_PRICES`): a piece's first tiers are cheap
 enough to start on, its last cost what a long run of raids banks. A maxed player banks about
-10,000 coins a raid (the Chambers' sims, `META=max`), so a magic tier is about a hundred raids.
+10,000 coins a raid (the Chambers' sims, `META=max`), so a magic tier (750,000) is about 75
+raids. The first ladder topped out at 1,500,000, which playtesting found too steep, so every tier
+was halved.
 More rooms, and more pieces in each, add to it without raising any one price.
 
 ## 3. How it's built
@@ -39,6 +44,14 @@ More rooms, and more pieces in each, add to it without raising any one price.
   and the client writes it through `persist()`.
 - **The hotspot prompt** is a field of `HudNumbers`, filled while the player stands by a hotspot,
   and a button on the HUD (phones too).
+- **The tiers shown are the run's**, `Sim.house`: the player's save on their own, the host's
+  (`GameStart.house`, cleaned by `cleanHouse` as a save is) in co-op. It's looks only, so it's in
+  no hash. A build takes the coins from the builder's save, then goes in as a lockstep action
+  (`{ kind: "house" }`), so every copy shows it at the same frame; the host's `CoopRun` takes none
+  from a guest.
+- **Leaving**: a walk round the house has no end of its own, so the host's Leave house ends the
+  run (`coop.end`), and each guest's game leaves it when the room says it's stopped
+  (`CoopLobby.onRunEnded`). A guest's own Leave house leaves the party, as from any run.
 
 ## 4. The first room: the hall
 
