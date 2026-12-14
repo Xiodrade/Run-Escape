@@ -3163,6 +3163,7 @@
     font-family: "OSRS Bold", sans-serif;
     font-size: 20px;
     color: var(--ui-yellow);
+    text-align: center;
     text-shadow: 2px 2px 0 #000;
     pointer-events: none;
 }
