@@ -7,47 +7,21 @@ the version in the corner).
 
 ### Added
 
-- The Chambers of Xeric's hints, by Okaeri: each room says what it wants of you while it's going
-  on, under the boss's bar or at the top of the screen, with the hint arrow over what to hit, stand
-  on or carry: the Ice demon's saplings and braziers, the crab to hold and its colour, Thieving's
-  chest or trough, the Tightrope's keystone and barrier, Vasa's crystal, the meat tree and the
-  Muttadile's eggs, the Guardians' rubble, the shamans' spawn, Vespula's soldiers and portal, the
-  Vanguard to hit, the mystics' glow, and the Great Olm's claws, head, portal and pools.
-- The Chambers of Xeric's boss bars, by Okaeri: rooms of several bosses show a bar for each, the
-  Great Olm and the Muttadiles show which phase you're on, and a bar turns blue, at the top of the
-  screen and over the boss's head, while it can't be hurt.
-- The Ice demon's braziers, by Okaeri: each shows how much kindling it holds and how long it has
-  left, and the Tightrope shows how many keystones you've brought back.
-- The Vanguards on Challenge Mode, by Okaeri: each of their spots protects from a style, whoever's
-  standing on it.
-- Your own house, by Okaeri: a House tile on the title screen takes you into a garden and a
-  parlour. Turn on build mode to see every furniture space, build there with your banked coins and
-  upgrade a tier at a time, and add rooms through the doorways: a kitchen, a dining room, a
-  menagerie where every pet you've found lives, a costume room and a trophy hall with your newest
-  Collection log finds on pedestals. It's for looks
-  only, and you can pick it in a co-op room to show your friends round while you build.
+- Chambers of Xeric hints, by Okaeri: each puzzle and boss mechanic says what to do while it's on,
+  with the hint arrow over what to hit or stand on. Rooms of several bosses show a bar each, the
+  Olm and the Muttadiles show their phase, and the Ice demon's braziers show their time left.
 
 ### Changed
 
-- The Chambers of Xeric, by Okaeri: each boss or puzzle room you clear levels you up three times,
-  and fire spells hit the Ice demon twice as hard.
-- The Vanguards, by Okaeri: drifting too far apart enrages them instead of healing them back to
-  full, and Perfectly Balanced is now killing them without that happening.
-- The Guardians, by Okaeri: a charge breaks the fallen rock it runs into, so each rock stops one.
-- The Chambers of Xeric's Challenge Mode, by Okaeri: its bosses have less health, and its second
-  and third halls last two and a half minutes, their waves and elites coming quicker.
-- Raid loot, by Okaeri: once a Theatre of Blood or Chambers of Xeric room is cleared, what's on
-  its floor flies to you before the supply chest comes up, and once a Tombs of Amascut path's
-  boss is beaten, its floor's loot flies to you before you're taken back to the Nexus.
+- The Chambers of Xeric, by Okaeri: each boss or puzzle room cleared levels you up three times;
+  fire spells hit the Ice demon twice as hard; Challenge Mode has less health and quicker later
+  halls; the Vanguards enrage when drifting apart instead of healing (Perfectly Balanced now goes
+  by that), and protect by spot on Challenge Mode; a Guardian's charge breaks the rock it hits.
 
 ### Fixed
 
-- The Great Olm's portal stays up until his bolt lands, so standing in it saves you. Fixed by
-  Okaeri.
-- Vasa's boulders, Tekton's anvil sparks and the shamans' acid are marked plainly on the floor:
-  they were too faint to see. Fixed by Okaeri.
-- A Guardian charging from beside one fallen rock is stopped by the next one in its way, not
-  carried through it. Fixed by Okaeri.
+- The Olm's portal stays up till his bolt lands, Vasa's, Tekton's and the shamans' floor marks
+  can be seen, and a Guardian's charge stops at the next rock. Fixed by Okaeri.
 
 ## 0.42.0 - 2026-12-14
 

@@ -67,10 +67,8 @@ room's index never changes between modes: Combat Achievements, portals and the d
 
 Run length: a Normal raid is about 25 minutes, Challenge Mode about 40, as the Theatre is.
 
-Levels: a room with a boss or a puzzle levels each player up 3 times as it's cleared
-(`RaidDef.clearLevels`, in `Sim.scoreRaidRoom`), as a Tombs puzzle room does twice. Its combat rooms
-have no waves, so only the halls and the puzzles' crowds gave experience: a playtester on the
-seventh room had most weapons at level 2 to 5 of 8.
+Each room with a boss or a puzzle levels the party up 3 times as it's cleared
+(`RaidDef.clearLevels`): those rooms have no waves.
 
 ## 4. Points and the chest
 
@@ -291,17 +289,13 @@ Ours:
 
 - **Three bosses at once**, each with its style: melee slams, ranged rocks (3x3), magic lava
   balls (3x3).
-- **Health balance**: a gap of more than 40% enrages all three, for good (OSRS's heal them back to
-  full: a playtester called it nuts). A swirl warns as the gap nears, and the HUD's hint marks the
-  healthiest to hit.
+- **Health balance**: a gap of more than 40% enrages all three, for good. A swirl warns first.
 - **Burrow**: they dive and come up in new corners, trampling lines between (`surge`).
 - **Borrowed, from the Scarab Mages (two bosses fought together, one's death enraging the other):
   the last one standing enrages.** Killing them together (within 10 seconds) is the way through,
   as in OSRS's Together We'll Fall.
-- **CM**: they swap places twice as often, and each spot prays against a style, whoever's on it
-  (south ranged, north-west melee, north-east magic: `burrows.hardProtects`, `Sim.protectsOf`,
-  drawn as the overhead prayer). It was the same fight as Normal's; the playtester's idea. One
-  style still kills them all, slowly, as the spots move round.
+- **CM**: they swap places twice as often, and each spot protects from a style
+  (`burrows.hardProtects`, `Sim.protectsOf`).
 
 Built as: the melee one (7527, tentacles raised) is the room's boss, and the ranged (7528, rock
 pile) and magic (7529, flat) ones come with it (`RaidRoomDef.others`, spawned as bosses, so the
@@ -372,16 +366,17 @@ pickaxe becomes a reach rule, so melee and short-range builds shine and others m
 **Borrowed, from Justiciar Zachariah: the rockfall leaves cover** that a guardian's charge
 breaks on (`leavesCover`, stunned by a lunge into cover).
 
-Built as: two guardians (7569, 7570; the dormant 7571 and 7572 never fight) are the room's boss and
-its `others`, `stationary`, in the cave the passage comes down into. `EnemyDef.upClose`: a hit from
-a hero more than 3 tiles from a guardian's edge does 30% (the bot walks up to them). Rockfall is a
-`blast` under a `shadow` with a boulder (NPC 4502, loc 29740's model) falling into it, `spaced` and
-`shared` so the two take turns, and `leavesCover`: the rock lies 10 seconds, solid (off the Tombs,
-`stepTombsCover` runs from the main step). Charge is a lunge with `line.rocks`: a rock in its way
-stops it dead and stuns it (`guard`, `stunGrace`), and breaks (`stepDash`: a playtester's idea, so
-each rock stops one charge); one it's already against doesn't. Dancing with Statues is a `kill` of
-either without a Rockfall. Their slash, slam, charge and death seqs (7527, 7516, 7528, 7533) are
-picked by reach and height, not seen.
+Built as: two guardians (7569, 7570; the dormant 7571 and 7572 never fight) are the room's boss
+and its `others`, `stationary`, in the cave the passage comes down into. `EnemyDef.upClose`: a
+hit from a hero more than 3 tiles from a guardian's edge does 30% (the bot walks up to them).
+Rockfall is a `blast` under a `shadow` with a boulder (NPC 4502, loc 29740's model) falling into
+it, `spaced` and `shared` so the two take turns, and `leavesCover`: the rock lies 10 seconds,
+solid (off the Tombs, `stepTombsCover` runs from the main step). Charge is a lunge with
+`line.rocks`: a rock in its way stops it dead and stuns it (`guard`, `stunGrace`), one it's
+already against doesn't; the rock it hits breaks.
+Dancing with Statues is a `kill` of either without a Rockfall. Their
+slash, slam, charge and death seqs (7527, 7516, 7528, 7533) are picked by reach and height, not
+seen.
 
 **Custom: they crumble and reform.** At half its hitpoints (held there) a guardian can't be hurt for
 10 seconds: it opens with Reform, four Rubble (the fallen rock's NPC, 4502, smaller: loc 29740 drew
@@ -503,63 +498,15 @@ then) the storm comes back, every brazier out, and he can't be hurt till 10 more
 four lit have melted him (`Sim.stepRefreeze`, the puzzle's own step running again, him throwing
 snow meanwhile). The storm's drawn round him where he stands. The bot plays it as the puzzle.
 
-**Fire** (`EnemyDef.weakTo`): the Fire spells and the Flames of Zamorak do twice their damage to
-him, as fire's his weakness in OSRS. A playtester expected it.
+Fire spells do twice their damage to him (`EnemyDef.weakTo`), as in OSRS.
 
-**Telling the player** (a playtest: "I had no idea I was supposed to go get it"). Each brazier's
-kindling and seconds left are drawn over it while the storm's up, on a bar cut a piece a kindling
-and red in its last seconds (`BossFightView.drawBrazierTimers`).
+### Hints and bars
 
-### The puzzles' hints
-
-Every puzzle room says what it wants of you now at the top of the screen for as long as it's so,
-and the game's hint arrow is over where (`Sim.puzzleHint`, the HUD's `puzzleHint`): the nearest
-sapling, or with kindling the brazier out soonest; the crab the next orb turns off, with the colour
-to hold it at (its crystal's); a chest showing grubs, or with grubs the trough; the Tightrope's
-keystone, or with it in hand the barrier. The crabs' flashing notice alone left a playtester lost,
-and the Tightrope's line in the HUD's corner with no arrow another. The HUD's corner keeps each
-puzzle's counts (the Tightrope's keystones brought).
-
-### The bosses' hints
-
-Every boss's mechanic says what it wants under the bar for as long as it's on, and the hint arrow
-marks what to hit or stand on (`Sim.bossHint`, the HUD's `bossHint`, `ui.raid.boss_hint.<kind>`).
-Each one's message was said once as it began and gone: a playtester fought the small Muttadile
-with no idea what the tree was for. The most pressing first:
-
-| Boss           | While                                   | Says, and marks                                 |
-| -------------- | --------------------------------------- | ----------------------------------------------- |
-| Great Olm      | his portal's bolt is coming             | stand in the portal (marked)                    |
-|                | his life siphon's pools are out         | stand on the pools (marked)                     |
-|                | he sinks to the other wall              | keep moving through the crystals                |
-|                | his left claw's clenched                | hit the right claw (marked)                     |
-|                | his claws are up / his head's alone     | kill both claws / kill the head (marked)        |
-| Muttadiles     | the big one guards her clutch           | crush the eggs (marked)                         |
-|                | one runs to the meat tree               | cut it down (marked)                            |
-|                | the big one's still under the pool      | kill the small one (marked)                     |
-| Vasa Nistirio  | at a crystal / on his way to one        | break the crystal (marked) / be ready           |
-| Vespula's room | soldiers are out / she's landed / flies | kill them / break the portal / hit her (marked) |
-| Guardians      | rubble's rolling / you're too far off   | smash the rubble (marked) / get in close        |
-| Vanguards      | burrowing / their health drifts apart   | keep clear / hit the healthiest (marked)        |
-| Tekton         | at or going to his anvil                | hit him hard there (marked)                     |
-| Shamans        | spawn are out / one's in a frenzy       | kill the spawn (marked) / keep moving           |
-| Mystics        | a curse is coming                       | stand in the glow (marked)                      |
-
-With a line under the bar, or a room's bars, the toasts start lower down (`ui-boss-tall`).
-
-**The Olm's portal** had no `lingers`, so its safe mark was spent the tick after it was laid: no
-one could stand in it, and his bolt always hit. It lingers 8 seconds now, drawn as the mystics'
-curse's glow.
-
-### Several bosses' bars
-
-A raid room of several bosses (the shamans, Vanguards, Guardians, mystics), or in phases, shows a
-bar for each in place of the one (`client/bossGroup.ts`, `getRaidBossGroup`), side by side under
-the room's name, a downed one kept empty and one that can't be hurt yet in the shield's blue with a
-line saying so. The Great Olm counts his phases (his claws', then his head's) and the Muttadiles
-theirs (the small one, then the big one up out of the pool). A playtester killed the Olm's claws
-three times with no idea how far through he was, and fought the small Muttadile while the bar
-shown, the big one's, never moved.
+What a puzzle or a boss's mechanic wants now is a line on the HUD, with the hint arrow over what
+to hit or stand on (`Sim.puzzleHint`, `Sim.bossHint`). Rooms of several bosses show a bar each,
+with the Olm's and the Muttadiles' phases (`client/bossGroup.ts`), and the Ice demon's braziers
+show their kindling and time left (`drawBrazierTimers`). The Olm's portal lingers till his bolt
+lands.
 
 ### The Tightrope
 
@@ -616,14 +563,8 @@ doesn't drip, and feeds at 10 or at what's still wanted.
 
 ## 7. Challenge Mode
 
-- `MapDef.hard`: enemies' hitpoints and damage up, bullets up. Hitpoints 1.4 times Normal's (2 at
-  first): a playtester's raid ran 49 minutes to its thirteenth room of sixteen, twice the Theatre's
-  expert mode or a 500 Tombs, at about four minutes a room.
-- Its second and third halls two and a half minutes rather than four: their clock runs 1.6 times
-  as fast (`RaidDef.hardWaves`, `Sim.raidHallPace`), so every wave, elite and ring still comes and
-  their enemies scale as Normal's (cut short at first, they lost their late elites and ring). The
-  first keeps its four: shorter, the bot met Tekton at level 3 to 12 and died. Every room's levels
-  (`clearLevels`) make up the experience.
+- `MapDef.hard`: enemies' hitpoints (1.4 times) and damage up, bullets up.
+- Its second and third halls run their clock 1.6 times as fast (`RaidDef.hardWaves`).
 - Every room, in order.
 - Each boss's `hard: true` attacks (sections 5 and 6).
 - Each boss's OSRS weakness, as `EnemyDef.hardProtects` (`CM_RESISTS` in `chambers.ts`): another

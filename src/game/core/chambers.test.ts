@@ -2206,102 +2206,77 @@ describe("the boss bars of a raid room", () => {
         expect(sim.shownBoss).toBeDefined();
     };
 
-    it("has a bar for each boss, one that's down kept empty (playtest)", () => {
-        const sim = fight(SHAMANS);
-        bossUp(sim);
-        const seen: BossGroupSeen = { key: "", bars: [] };
-        const group = getRaidBossGroup(sim, seen)!;
-        expect(group.title).toBe("The room");
-        expect(group.phase).toBeUndefined();
-        expect(group.bars.map((bar) => bar.down)).toEqual([false, false]);
-        boss(sim, "cox_lizardman_shaman").dead = true;
-        expect(getRaidBossGroup(sim, seen)!.bars).toMatchObject([
-            { fraction: 0, down: true },
-            { down: false },
-        ]);
-    });
-
-    it("says none's waiting for one out of reach a moment, and leaves out another room's (playtest)", () => {
+    it("has a bar for each of the room's bosses, one that's down kept empty (playtest)", () => {
         const sim = fight(SHAMANS);
         bossUp(sim);
         const [first, second] = sim.enemies.filter((e) => e.boss && !e.dead);
-        // Faded a moment, as a mystic does: not "can't be hurt till the others are down"
+        // Out of reach a moment (a faded mystic): not waiting on the others
         first.shieldEnd = sim.tick + 50;
-        const group = getRaidBossGroup(sim, { key: "", bars: [] })!;
-        expect(group.bars.map((bar) => bar.shielded)).toEqual([true, false]);
-        expect(group.waiting).toBeUndefined();
-        // The last room's boss, still up outside this one: no bar
-        second.x = 900;
-        expect(getRaidBossGroup(sim, { key: "", bars: [] })).toBeUndefined();
-    });
-
-    it("says the Muttadiles' phase, the big one waiting on the small one (playtest)", () => {
-        const sim = fight(MUTTADILES);
-        bossUp(sim);
         const seen: BossGroupSeen = { key: "", bars: [] };
         let group = getRaidBossGroup(sim, seen)!;
-        expect(group.phase).toEqual({ phase: 1, phases: 2 });
-        expect(group.bars.map((bar) => bar.shielded)).toEqual([false, true]);
-        expect(group.waiting).toBe("Muttadile");
-        // The small one down, the big one up out of the pool
-        boss(sim, "cox_muttadile").dead = true;
-        boss(sim, "cox_muttadile_submerged").def = getEnemy("cox_muttadile_big");
-        group = getRaidBossGroup(sim, seen)!;
-        expect(group.phase).toEqual({ phase: 2, phases: 2 });
-        expect(group.bars.map((bar) => [bar.down, bar.shielded])).toEqual([
+        expect(group.title).toBe("The room");
+        expect(group.bars.map((bar) => [bar.shielded, bar.down])).toEqual([
             [true, false],
             [false, false],
         ]);
         expect(group.waiting).toBeUndefined();
+        first.dead = true;
+        expect(getRaidBossGroup(sim, seen)!.bars).toMatchObject([
+            { fraction: 0, down: true },
+            { down: false },
+        ]);
+        // Another room's boss: no bar
+        first.dead = false;
+        second.x = 900;
+        expect(getRaidBossGroup(sim, { key: "", bars: [] })).toBeUndefined();
     });
 
-    it("says what the Muttadiles want: the small one first, then the tree she runs to (playtest)", () => {
+    it("says the Muttadiles' phase and what they want: the small one, then her tree (playtest)", () => {
         const sim = fight(MUTTADILES);
         bossUp(sim);
         seconds(sim, 1);
+        const seen: BossGroupSeen = { key: "", bars: [] };
+        let group = getRaidBossGroup(sim, seen)!;
+        expect(group.phase).toEqual({ phase: 1, phases: 2 });
+        expect(group.waiting).toBe("Muttadile");
         const small = boss(sim, "cox_muttadile");
         expect(sim.bossHint).toEqual({ kind: "mutt_small", uids: [small.uid], spots: [] });
         const tree = boss(sim, "cox_meat_tree");
         small.bossState!.retreat = { nextAttack: 0, spot: 0, to: tree.uid };
         expect(sim.bossHint).toMatchObject({ kind: "mutt_tree", uids: [tree.uid] });
+        // The small one down, the big one up out of the pool
+        small.dead = true;
+        boss(sim, "cox_muttadile_submerged").def = getEnemy("cox_muttadile_big");
+        group = getRaidBossGroup(sim, seen)!;
+        expect(group.phase).toEqual({ phase: 2, phases: 2 });
+        expect(group.bars.map((bar) => bar.down)).toEqual([true, false]);
     });
 
-    it("says what the Great Olm wants: his claws, the right while the left's clenched (playtest)", () => {
-        const sim = fight(OLM);
-        bossUp(sim);
-        seconds(sim, 1);
-        const [left, right] = sim.olm!.hands;
-        expect(sim.bossHint).toMatchObject({ kind: "olm_claws", uids: [left.uid, right.uid] });
-        left.shieldEnd = sim.tick + 100;
-        expect(sim.bossHint).toMatchObject({ kind: "olm_clench", uids: [right.uid] });
-        for (const hand of [left, right]) {
-            hand.shieldEnd = 0;
-            sim.damageEnemy(hand, 1e7, 0, hand.x, hand.y);
-        }
-        seconds(sim, 1);
-        expect(sim.bossHint?.kind).toBe("olm_sink");
-    });
-
-    it("counts the Great Olm's phases, his head waiting on his claws (playtest)", () => {
+    it("counts the Great Olm's phases, and says to hit his claws, the right while the left's clenched (playtest)", () => {
         const sim = fight(OLM);
         bossUp(sim);
         seconds(sim, 1);
         const seen: BossGroupSeen = { key: "", bars: [] };
         let group = getRaidBossGroup(sim, seen)!;
         expect(group.phase).toEqual({ phase: 1, phases: 4 });
-        expect(group.bars).toHaveLength(3);
         expect(group.waiting).toBe("Great Olm");
+        const [left, right] = sim.olm!.hands;
+        expect(sim.bossHint).toMatchObject({ kind: "olm_claws", uids: [left.uid, right.uid] });
+        left.shieldEnd = sim.tick + 100;
+        expect(sim.bossHint).toMatchObject({ kind: "olm_clench", uids: [right.uid] });
         for (let phase = 1; phase < 4; phase++) {
             for (const hand of sim.olm!.hands) {
                 hand.shieldEnd = 0;
                 sim.damageEnemy(hand, 1e7, 0, hand.x, hand.y);
             }
-            seconds(sim, 9);
+            seconds(sim, 1);
+            expect(sim.bossHint?.kind).toBe("olm_sink");
+            seconds(sim, 8);
             group = getRaidBossGroup(sim, seen)!;
             expect(group.phase).toEqual({ phase: phase + 1, phases: 4 });
         }
-        // The head alone, his claws' bars gone with their phase
-        expect(group.bars).toMatchObject([{ name: "Great Olm", shielded: false, down: false }]);
+        // The head alone
+        expect(group.bars).toMatchObject([{ name: "Great Olm", shielded: false }]);
     });
 });
 

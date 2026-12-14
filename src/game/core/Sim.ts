@@ -1644,8 +1644,7 @@ export type ThievingRoom = {
     up: boolean;
 };
 type RaidPuzzleRoom = IceDemonRoom | CrabsRoom | TightropeRoom | ThievingRoom;
-// Sim.bossHint: what a Chambers boss's mechanic wants of the hero now (its line under the bar,
-// ui.raid.boss_hint.<kind>), with what to hit (uids) or stand on (spots) under the hint arrow
+// Sim.bossHint: what a Chambers boss's mechanic wants now, and what to hit (uids) or stand on
 export type BossHint = {
     kind:
         | "olm_sink"
@@ -4934,9 +4933,7 @@ export class Sim {
         return Math.max(length, raid.minWaveSeconds ?? RAID_MIN_WAVE_SECONDS);
     }
 
-    // How fast a raid room's clock runs: Challenge Mode's later halls (RaidDef.hardWaves) faster,
-    // so all their waves and events still come, and their enemies scale as Normal's, in less time.
-    // Cut short instead, a hall lost its late elites and ring (review)
+    // How fast a raid room's clock runs: Challenge Mode's later halls faster (RaidDef.hardWaves)
     private raidHallPace(index: number): number {
         const raid = this.map.raid;
         const room = raid?.rooms[index];
@@ -15919,11 +15916,7 @@ export class Sim {
         };
     }
 
-    // Where a raid puzzle wants the current hero next, for the hint arrow and the HUD's line (a
-    // playtester missed what to do in each): the Ice demon's nearest sapling, or with kindling
-    // the brazier lowest on it; Thieving's trough with grubs in hand, or a chest showing grubs;
-    // the crab the next orb turns off, and the colour to hold it at (or what the crabs do, with
-    // none to mark); the Tightrope's keystone, or with it in hand the barrier. Read only.
+    // Where a raid puzzle wants the current hero next, for the HUD's line and hint arrow
     get puzzleHint(): PuzzleHint | undefined {
         const puzzle = this.raidPuzzle;
         if (!puzzle || puzzle.done) {
@@ -15973,8 +15966,7 @@ export class Sim {
                 return chest ? { kind: "chest", x: chest.x, y: chest.y } : { kind: "chests" };
             }
             case "crabs": {
-                // The orb turns right off a crab whatever its colour, so the crystal at the end
-                // of its way is the one whose colour the crab's to be held at
+                // The crab's to be held at the colour of the crystal at the orb's way's end
                 const path = this.crabsNextPath;
                 const crab = path?.crab === undefined ? undefined : puzzle.crabs[path.crab];
                 if (!crab || crab.lit || path?.crystal === undefined) {
@@ -15995,9 +15987,7 @@ export class Sim {
         }
     }
 
-    // What a Chambers boss's mechanic wants of the hero now, the most pressing first: a
-    // playtester missed the meat tree, the Olm's progress and more, each said once as it began
-    // and gone. Read only.
+    // What a Chambers boss's mechanic wants of the hero now, the most pressing first
     get bossHint(): BossHint | undefined {
         // Asked every frame: nothing to say in a hall's waves, or off a raid
         if (!this.map.raid || this.raidStage !== "boss") {
@@ -16011,6 +16001,7 @@ export class Sim {
             uids: number[] = [],
             spots: { x: number; y: number }[] = [],
         ): BossHint => ({ kind, uids, spots });
+        const uids = (enemies: Enemy[]) => enemies.map((e) => e.uid);
         // A ground mark of this attack still out: landed and lingering, or still to land
         const marks = (name: string, uid?: number) =>
             this.hazards
@@ -16051,10 +16042,7 @@ export class Sim {
             if (left && !left.dead && left.shieldEnd > tick && right && !right.dead) {
                 return hint("olm_clench", [right.uid]);
             }
-            return hint(
-                "olm_claws",
-                hands.map((hand) => hand.uid),
-            );
+            return hint("olm_claws", uids(hands));
         }
         // The Muttadiles: her clutch, the tree she's gone to, the small one first
         for (const big of of("cox_muttadile_big")) {
@@ -16070,10 +16058,7 @@ export class Sim {
         }
         const small = of("cox_muttadile");
         if (small.length > 0 && of("cox_muttadile_submerged").length > 0) {
-            return hint(
-                "mutt_small",
-                small.map((e) => e.uid),
-            );
+            return hint("mutt_small", uids(small));
         }
         // Vasa Nistirio at a crystal, or on his way to one
         for (const vasa of of("vasa_nistirio")) {
@@ -16094,10 +16079,7 @@ export class Sim {
         if (portal) {
             const soldiers = of("vespine_soldier");
             if (soldiers.length > 0) {
-                return hint(
-                    "vespula_soldiers",
-                    soldiers.map((e) => e.uid),
-                );
+                return hint("vespula_soldiers", uids(soldiers));
             }
             if (of("vespula_grounded").length > 0) {
                 return hint("vespula_portal", [portal.uid]);
@@ -16111,10 +16093,7 @@ export class Sim {
         if (guardians.length > 0) {
             const rubble = of("cox_guardian_rubble");
             if (rubble.length > 0) {
-                return hint(
-                    "guardian_rubble",
-                    rubble.map((e) => e.uid),
-                );
+                return hint("guardian_rubble", uids(rubble));
             }
             const { x, y } = this.player;
             const near = guardians.some(
@@ -16148,10 +16127,7 @@ export class Sim {
         // The shamans' spawn, and a frenzy
         const spawn = of("cox_shaman_spawn");
         if (spawn.length > 0) {
-            return hint(
-                "shaman_spawn",
-                spawn.map((e) => e.uid),
-            );
+            return hint("shaman_spawn", uids(spawn));
         }
         if (up.some((e) => e.def.id.startsWith("cox_lizardman_shaman") && e.bossState?.ordeal)) {
             return hint("shaman_frenzy");
@@ -16164,8 +16140,7 @@ export class Sim {
         return undefined;
     }
 
-    // The Tightrope for the HUD: whether you've the keystone, someone has, or it's still across,
-    // and the keystones brought of how many
+    // The Tightrope for the HUD: who has the keystone, and how many are brought
     get tightropeInfo():
         | { carrying: boolean; taken: boolean; brought: number; trips: number }
         | undefined {
@@ -16368,9 +16343,7 @@ export class Sim {
         });
     }
 
-    // What an enemy prays against now: its def's (getProtects), or on hard mode what the spot it's
-    // on prays against (BossDef.burrows hardProtects: Challenge Mode's Vanguards). For the hits and
-    // the overhead prayer both.
+    // What an enemy prays against now: its def's, or on hard its spot's (burrows hardProtects)
     protectsOf(enemy: Enemy): EnemyDef["protects"] {
         const burrows = enemy.def.boss?.burrows;
         const spots = burrows?.hardProtects;
@@ -16436,11 +16409,10 @@ export class Sim {
         const scale = this.expert ? EXPERT_RAID_COINS : this.hard ? HARD_RAID_COINS : 1;
         const coins = Math.round(average * RAID_COINS_PER_POINT * scale);
         this.gainCoins(coins);
-        // A room with a boss or a puzzle levels its heroes up (RaidDef.clearLevels): a hall's
-        // waves are experience enough
+        // A boss or puzzle room levels the party up (RaidDef.clearLevels)
         const room = this.raidRoomDef;
         const levels = room?.boss || room?.puzzle ? (this.map.raid?.clearLevels ?? 0) : 0;
-        // The party's levels are shared (Hero): once for all of them, not once a hero
+        // Once: the party's levels are shared
         if (levels > 0) {
             this.xp += this.xpForLevel(this.level + levels) - this.xpForThisLevel;
         }
@@ -20966,8 +20938,7 @@ export class Sim {
         }
         const gap = top.hp / top.maxHp - low.hp / low.maxHp;
         const lead = group[0].bossState!;
-        // OSRS's heal them all back to full, which a playtester called nuts: the fight's own
-        // enrage instead (enrage()'s message is the last one standing's)
+        // Enraged rather than OSRS's heal (enrage()'s message is the last one standing's)
         if (gap > balance.gap && group.some((e) => !e.bossState!.enraged)) {
             for (const e of group) {
                 const state = e.bossState!;
@@ -20988,7 +20959,7 @@ export class Sim {
             this.emit({ type: "bossesDrifted" });
             return;
         }
-        // Warned while there's still something to save: not once they're all enraged
+        // No warning once they're all enraged
         const calm = group.some((e) => !e.bossState!.enraged);
         if (calm && gap > balance.warn && this.tick >= (lead.swirlUntil ?? 0)) {
             const ticks = secondsToTicks(BALANCE_SWIRL);
@@ -22674,9 +22645,7 @@ export class Sim {
         rocks = false,
     ): { x: number; y: number; stuck: boolean; rock?: { x: number; y: number } } {
         const pillars = this.map.features?.pillars;
-        // A rock it's already against doesn't stop it (line.rocks): only one it runs into. Only
-        // that one: skipping every rock once it started against one, it charged through the next
-        // (review)
+        // The rock it's already against doesn't stop it (line.rocks), only one it runs into
         const against = rocks ? this.coverRockAt(enemy.x, enemy.y, enemy.radius) : undefined;
         let x = enemy.x;
         let y = enemy.y;
@@ -22761,8 +22730,7 @@ export class Sim {
                 enemy.y + (dy / length) * enemy.radius,
             );
             this.dropGuard(enemy, guard.stun, true, dash.attack.line?.rocks ? "Rubble" : "Pillar");
-            // And breaks the rock it ran into (a playtester's idea): each one stops one charge.
-            // That rock alone, not a wall's or a pillar's neighbour (review)
+            // And breaks the rock that stopped it
             const at = dash.rockAt;
             const rock = at && this.tombsCover.find((r) => r.x === at.x && r.y === at.y);
             if (rock) {
