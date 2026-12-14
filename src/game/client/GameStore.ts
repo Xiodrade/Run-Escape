@@ -6,7 +6,7 @@ import { StatPair, StatText } from "../content/stats";
 import { CrabColour, GearSlot, StatKey } from "../content/types";
 import { WeaponStatLine } from "../content/weaponStats";
 import { ChestAction } from "../core/Loot";
-import { PuzzleHint, RunResult, ScabarasPuzzleState } from "../core/Sim";
+import { BossHint, PuzzleHint, RunResult, ScabarasPuzzleState } from "../core/Sim";
 import type { GauntletRun } from "../core/gauntlet";
 import {
     GauntletRewards,
@@ -353,6 +353,9 @@ export type HudNumbers = {
     // What a Chambers puzzle wants of you now (Sim.puzzleHint), said at the top of the screen as
     // long as it's so, its spot under the game's hint arrow
     puzzleHint?: { kind: PuzzleHint["kind"]; colour?: CrabColour };
+    // What a Chambers boss's mechanic wants of you now (Sim.bossHint), under its bar as long as
+    // it's so, what to hit or stand on under the game's hint arrow
+    bossHint?: BossHint["kind"];
     // The Chambers' crabs room: the crystals lit, and the colour of orb the next one wants
     crabs?: { lit: number; total: number; wants?: CrabColour };
     // The Chambers' Tightrope: whether you've the keystone, or someone has

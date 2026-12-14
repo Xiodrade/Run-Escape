@@ -4876,6 +4876,7 @@ function BossBar({ mapId, client }: { mapId: string; client: GameClient }): JSX.
     const houseDoor = useHudNumber(client, (n) => n.houseDoor);
     const houseFind = useHudNumber(client, (n) => n.houseFind);
     const puzzle = useHudNumber(client, (n) => n.puzzleHint);
+    const bossHint = useHudNumber(client, (n) => n.bossHint);
     if (houseDoor) {
         return <HouseDoorPrompt door={houseDoor} client={client} />;
     }
@@ -4918,10 +4919,10 @@ function BossBar({ mapId, client }: { mapId: string; client: GameClient }): JSX.
         ) : null;
     }
     if (boss.group) {
-        return <BossGroup group={boss.group} />;
+        return <BossGroup group={boss.group} hint={bossHint} />;
     }
     return (
-        <div className="ui-boss">
+        <div className={puzzle || bossHint ? "ui-boss ui-boss-tall" : "ui-boss"}>
             <div className="ui-boss-name">
                 {tl(boss.name)}
                 {boss.enraged && (
@@ -5010,6 +5011,7 @@ function BossBar({ mapId, client }: { mapId: string; client: GameClient }): JSX.
                     <PuzzleHintText hint={puzzle} />
                 </div>
             )}
+            {bossHint && <div className="ui-boss-status">{t(`ui.raid.boss_hint.${bossHint}`)}</div>}
         </div>
     );
 }
@@ -5026,9 +5028,15 @@ function PuzzleHintText({ hint }: { hint: NonNullable<HudNumbers["puzzleHint"]> 
 }
 
 // A raid room's bosses (getRaidBossGroup): its phase, a bar for each, and which can't be hurt yet
-function BossGroup({ group }: { group: BossGroupView }): JSX.Element {
+function BossGroup({
+    group,
+    hint,
+}: {
+    group: BossGroupView;
+    hint: HudNumbers["bossHint"];
+}): JSX.Element {
     return (
-        <div className="ui-boss">
+        <div className="ui-boss ui-boss-tall">
             <div className="ui-boss-name">
                 {tl(group.title)}
                 {group.phase && (
@@ -5057,10 +5065,15 @@ function BossGroup({ group }: { group: BossGroupView }): JSX.Element {
                     </div>
                 ))}
             </div>
-            {group.waiting && (
-                <div className="ui-boss-status">
-                    {t("ui.hud.boss_waiting", { name: tl(group.waiting) })}
-                </div>
+            {hint ? (
+                // What its mechanic wants now says more than who's waiting (Sim.bossHint)
+                <div className="ui-boss-status">{t(`ui.raid.boss_hint.${hint}`)}</div>
+            ) : (
+                group.waiting && (
+                    <div className="ui-boss-status">
+                        {t("ui.hud.boss_waiting", { name: tl(group.waiting) })}
+                    </div>
+                )
             )}
         </div>
     );

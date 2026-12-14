@@ -29,6 +29,11 @@ the version in the corner).
   the Tightrope's keystone and its barrier.
   The Ice demon's braziers show how much kindling each holds and how long it has left.
 - Fire spells hit the Ice demon twice as hard, as in OSRS.
+- Every Chambers of Xeric boss says what its mechanic wants under its bar for as long as it's on,
+  with the hint arrow over what to hit or stand on: Vasa's crystal, the meat tree, the Muttadile's
+  eggs, the Guardians' rubble, the shamans' spawn, Vespula's soldiers and portal, the Vanguard to
+  hit, the mystics' glow and the Great Olm's claws, head, portal and pools.
+- The Great Olm's portal stays up till his bolt lands, so standing in it saves you.
 - Every boss and puzzle room you clear in the Chambers of Xeric levels you up three times: its
   rooms have no waves, so your build barely grew between its halls.
 - Your own house, by Okaeri: a House tile on the title screen takes you into a garden and a

@@ -1368,6 +1368,10 @@
         right: 24%;
     }
 
+    .ui-run:has(.ui-boss-tall) .ui-toasts {
+        top: calc(var(--safe-top) + 104px);
+    }
+
     .ui-toast {
         padding: 1px 8px;
         font-size: 14px;

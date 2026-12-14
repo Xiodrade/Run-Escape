@@ -2748,8 +2748,11 @@ export class BossFightView {
         const width = overlay.width;
         const height = overlay.height;
         const bob = Math.abs(Math.sin(now / 200)) * HINT_ARROW_BOB * scale;
+        // A Chambers boss's mechanic: over what to hit or stand on (Sim.bossHint)
+        const bossHint = sim.bossHint;
+        const arrowed = new Set(bossHint?.uids);
         for (const enemy of sim.enemies) {
-            if (!enemy.def.hintArrow || enemy.dead || enemy.flung) {
+            if ((!enemy.def.hintArrow && !arrowed.has(enemy.uid)) || enemy.dead || enemy.flung) {
                 continue;
             }
             const p = this.overHead(overlay, sim, enemy, alpha, HINT_ARROW_GAP);
@@ -2779,7 +2782,11 @@ export class BossFightView {
                       kind: hint.kind === "brazier" || hint.kind === "barrier" ? "pillar" : "vent",
                   }
                 : undefined);
-        if (issue) {
+        const spots = [
+            ...(issue ? [issue] : []),
+            ...(bossHint?.spots ?? []).map((spot) => ({ ...spot, kind: "vent" as const })),
+        ];
+        for (const issue of spots) {
             const top = this.ground(sim, issue.x, issue.y) - (issue.kind === "pillar" ? 3.2 : 1.6);
             const p = overlay.project(issue.x, top, issue.y, this.a);
             if (p.behind || p.x < 0 || p.y < 0 || p.x > width || p.y > height) {

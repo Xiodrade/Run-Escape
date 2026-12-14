@@ -180,6 +180,21 @@ describe("the Great Olm", () => {
         expect(sim.damageEnemy(head, 100, 0, head.x, head.y)).toBeGreaterThan(0);
     });
 
+    it("keeps his portal up till his bolt's landed, safe to stand in (playtest)", () => {
+        const sim = fight(OLM_MAP);
+        seconds(sim, 1);
+        const head = boss(sim, TEST_OLM.id);
+        const attack = head.def.boss!.attacks.find((a) => a.name === "Teleport portals")!;
+        head.bossState!.windup = undefined;
+        sim["startBossAttack"](head, attack);
+        seconds(sim, 1);
+        const portal = sim.hazards.find((h) => h.attack === attack)!;
+        expect(portal).toBeDefined();
+        sim.player.x = portal.x;
+        sim.player.y = portal.y;
+        expect(sim["inSafeMark"](attack)).toBe(true);
+    });
+
     it("keeps what's already out as it sinks, rather than wiping it", () => {
         const sim = fight(OLM_MAP);
         const out = () => sim["hazards"].length + sim["emitters"].length;
@@ -2150,6 +2165,33 @@ describe("the boss bars of a raid room", () => {
             [false, false],
         ]);
         expect(group.waiting).toBeUndefined();
+    });
+
+    it("says what the Muttadiles want: the small one first, then the tree she runs to (playtest)", () => {
+        const sim = fight(MUTTADILES);
+        bossUp(sim);
+        seconds(sim, 1);
+        const small = boss(sim, "cox_muttadile");
+        expect(sim.bossHint).toEqual({ kind: "mutt_small", uids: [small.uid], spots: [] });
+        const tree = boss(sim, "cox_meat_tree");
+        small.bossState!.retreat = { nextAttack: 0, spot: 0, to: tree.uid };
+        expect(sim.bossHint).toMatchObject({ kind: "mutt_tree", uids: [tree.uid] });
+    });
+
+    it("says what the Great Olm wants: his claws, the right while the left's clenched (playtest)", () => {
+        const sim = fight(OLM);
+        bossUp(sim);
+        seconds(sim, 1);
+        const [left, right] = sim.olm!.hands;
+        expect(sim.bossHint).toMatchObject({ kind: "olm_claws", uids: [left.uid, right.uid] });
+        left.shieldEnd = sim.tick + 100;
+        expect(sim.bossHint).toMatchObject({ kind: "olm_clench", uids: [right.uid] });
+        for (const hand of [left, right]) {
+            hand.shieldEnd = 0;
+            sim.damageEnemy(hand, 1e7, 0, hand.x, hand.y);
+        }
+        seconds(sim, 1);
+        expect(sim.bossHint?.kind).toBe("olm_sink");
     });
 
     it("counts the Great Olm's phases, his head waiting on his claws (playtest)", () => {
