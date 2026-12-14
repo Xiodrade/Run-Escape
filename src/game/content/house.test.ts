@@ -4,6 +4,7 @@ import { Sim } from "../core/Sim";
 import { applyAction, cleanAction } from "../core/lockstep";
 import { addHouseRoom, buildHouseTier, createSave, migrateSave } from "../core/save";
 import { makeGrid } from "../core/world/testGrid";
+import { isOnWall } from "../scaperune/maps/houseRooms";
 import {
     DOORWAY,
     HOUSE_ROOM_BY_ID,
@@ -66,8 +67,16 @@ describe("the player-owned house", () => {
                                 x >= 0 && y >= 0 && x < ROOM_TILES && y < ROOM_TILES,
                                 where,
                             ).toBe(true);
-                            expect(taken.has(`${x},${y}`), where).toBe(false);
-                            taken.add(`${x},${y}`);
+                            // What hangs on a wall shares its tile with what stands there
+                            const slot = isOnWall(hotspot) ? `${x},${y},wall` : `${x},${y}`;
+                            expect(taken.has(slot), where).toBe(false);
+                            taken.add(slot);
+                            if (isOnWall(hotspot)) {
+                                // On a north or east wall, the room's own
+                                const north = spot.rotation === 1 && y === ROOM_TILES - 1;
+                                const east = spot.rotation === 2 && x === ROOM_TILES - 1;
+                                expect(north || east, where).toBe(true);
+                            }
                             // Not on a doorway, nor the tile in from one
                             const edge = (v: number) => v <= 1 || v >= ROOM_TILES - 2;
                             const door = (v: number) => DOORWAY.includes(v);
@@ -180,7 +189,7 @@ describe("the player-owned house", () => {
         const spot = table.spots[0];
         // Beside the table's far end (it's 4 tiles long)
         expect(getHouseHotspotAt(house(), x + spot.x + 3.5, y + spot.y - 0.5)?.key).toBe(TABLE);
-        expect(getHouseHotspotAt(house(), x + 0.5, y + 0.5)).toBe(undefined);
+        expect(getHouseHotspotAt(house(), x + 0.5, y + 3.5)).toBe(undefined);
         // The parlour's north doorway leads to the dining room, its east to nothing yet
         const parlour = PLAYER_HOUSE.room({ x: 3, y: 1 });
         expect(getHouseDoorAt(EMPTY_HOUSE, parlour.x + 4, parlour.y + 7.5)).toEqual(DINING);

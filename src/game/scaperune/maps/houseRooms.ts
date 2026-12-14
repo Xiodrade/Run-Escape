@@ -13,12 +13,20 @@ export type HouseHotspot = {
     name: string;
     // The loc's tiles unturned
     size: [number, number];
-    // Its loc type, if not a normal object (10)
+    // Its loc type, if not a normal object (10): 4 or 5 hangs on the spot's wall (its rotation
+    // the wall's side: 1 north, 2 east), only ever a north or east one, which a room always keeps
+    // (playerHouse.ts, placeWalls), and never on a doorway's tiles. 5 stands out from the wall by
+    // its offset: a flat piece (a portrait) at 4 is inside the stone
     type?: number;
     space: number;
     spots: { x: number; y: number; rotation: number }[];
     tiers: HouseTier[];
 };
+
+// Whether a hotspot hangs on a wall (HouseHotspot.type)
+export function isOnWall(hotspot: HouseHotspot): boolean {
+    return hotspot.type === 4 || hotspot.type === 5;
+}
 
 export type HouseRoomKind = {
     id: string;
@@ -61,6 +69,25 @@ function hotspot(
         tiers: tiers.map(([n, loc, top]) => ({ name: n, loc, ...(top !== undefined && { top }) })),
     };
 }
+
+// A hotspot hung on a wall, blocking nothing: out from it (5), but for what's deep enough to show
+// from inside it (the kitchen's shelves)
+function onWall(
+    id: string,
+    name: string,
+    space: number,
+    spots: Spot[],
+    tiers: [string, number][],
+): HouseHotspot {
+    return { ...hotspot(id, name, [1, 1], space, spots, tiers), type: id === "shelves" ? 4 : 5 };
+}
+
+const CURTAINS: [string, number][] = [
+    ["Torn curtains", 6774],
+    ["Curtains", 6775],
+    ["Opulent curtains", 6776],
+    ["Raging echoes curtains", 56079],
+];
 
 // The lit fireplaces; the same in every room that has one
 const FIREPLACE_TIERS: [string, number][] = [
@@ -212,6 +239,7 @@ export const HOUSE_ROOM_KINDS: HouseRoomKind[] = [
                     ["Mahogany bookcase", 6770],
                 ],
             ),
+            onWall("curtains", "Curtains", 4524, [at(1, 7, 1), at(7, 1, 2), at(7, 6, 2)], CURTAINS),
         ],
     },
     {
@@ -273,6 +301,21 @@ export const HOUSE_ROOM_KINDS: HouseRoomKind[] = [
                     ["Kitchen table", 13577],
                     ["Oak kitchen table", 13578],
                     ["Teak kitchen table", 13579],
+                ],
+            ),
+            onWall(
+                "shelves",
+                "Shelves",
+                15399,
+                [at(1, 7, 1), at(2, 7, 1)],
+                [
+                    ["Wooden shelves", 13545],
+                    ["Wooden shelves 2", 13546],
+                    ["Wooden shelves 3", 13547],
+                    ["Oak shelves", 13548],
+                    ["Oak shelves 2", 13549],
+                    ["Teak shelves", 13550],
+                    ["Teak shelves 2", 13551],
                 ],
             ),
             hotspot(
@@ -343,6 +386,19 @@ export const HOUSE_ROOM_KINDS: HouseRoomKind[] = [
                     ["Rope bell-pull", 13307],
                     ["Bell-pull", 13308],
                     ["Posh bell-pull", 13309],
+                ],
+            ),
+            onWall("curtains", "Curtains", 4524, [at(1, 7, 1), at(7, 1, 2), at(7, 6, 2)], CURTAINS),
+            onWall(
+                "decoration",
+                "Decoration",
+                15303,
+                [at(2, 7, 1), at(7, 2, 2)],
+                [
+                    ["Greenman carving", 57012],
+                    ["Oak wall decoration", 13798],
+                    ["Teak wall decoration", 13814],
+                    ["Gilded wall decoration", 13782],
                 ],
             ),
         ],
@@ -538,6 +594,65 @@ export const HOUSE_ROOM_KINDS: HouseRoomKind[] = [
                     ["Kalphite Queen head", 56127],
                     ["Vorkath's head", 56128],
                     ["Alchemical Hydra heads", 56129],
+                ],
+            ),
+            onWall(
+                "portrait",
+                "Portrait",
+                15392,
+                [at(0, 7, 1)],
+                [
+                    ["King Arthur portrait", 13510],
+                    ["Elena portrait", 13511],
+                    ["Giant Dwarf painting", 13512],
+                    ["Miscellanians portrait", 13513],
+                ],
+            ),
+            onWall(
+                "sword",
+                "Mounted sword",
+                15395,
+                [at(2, 7, 1)],
+                [
+                    ["Silverlight", 13519],
+                    ["Excalibur", 13521],
+                    ["Darklight", 13520],
+                ],
+            ),
+            onWall(
+                "guild_trophy",
+                "Guild trophy",
+                15394,
+                [at(5, 7, 1)],
+                [
+                    ["Anti-dragon shield", 13522],
+                    ["Amulet of glory", 13523],
+                    ["Cape of Legends", 13524],
+                    ["Mythical cape", 31986],
+                ],
+            ),
+            onWall(
+                "map",
+                "Map",
+                15396,
+                [at(7, 7, 1)],
+                [
+                    ["Small map", 13525],
+                    ["Medium map", 13526],
+                    ["Large map", 13527],
+                ],
+            ),
+            onWall(
+                "landscape",
+                "Landscape",
+                15393,
+                [at(7, 2, 2)],
+                [
+                    ["Lumbridge painting", 13517],
+                    ["Desert painting", 13514],
+                    ["Morytania painting", 13518],
+                    ["Karamja painting", 13516],
+                    ["Isafdar painting", 13515],
                 ],
             ),
             hotspot(

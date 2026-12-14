@@ -93,19 +93,20 @@ hotspots, so the sink grows with the house without raising any one price.
 
 ## 4. The rooms
 
-Hotspot ids and tiers are the OSRS Wiki's, checked against the cache. Only normal objects (type 10)
-so far: rugs (three floor pieces a tile), curtains, shelves and the quest hall's wall decorations
-(type 4, hung on a wall) need placing of their own.
+Hotspot ids and tiers are the OSRS Wiki's, checked against the cache. What hangs on a wall
+(curtains, shelves, portraits, swords, maps) is a wall decoration on a north or east wall, the
+room's own, never on a doorway's tiles; a flat one is type 5, out from the wall by its offset (at
+4 it's inside the stone and doesn't show). Rugs (three floor pieces a tile) aren't in yet.
 
-| Room         | Hotspots                                                                                                   |
-| ------------ | ---------------------------------------------------------------------------------------------------------- |
-| Garden       | Centrepiece, big tree, tree, two big plants, two small plants                                              |
-| Parlour      | Fireplace, chairs (3), bookcases (2)                                                                       |
-| Kitchen      | Stove, larder, sink, table, barrel                                                                         |
-| Dining room  | Table, benches (4), fireplace, bell-pull                                                                   |
-| Menagerie    | Pet house, pet feeder, scratching post, pet list; open air, pets' spots                                    |
-| Costume room | Magic wardrobe, cape rack, armour case, treasure chest, costume and toy box                                |
-| Trophy hall  | Pedestals for finds (4), mounted head (crawling hand to the Hydra), mounted fish, armour stands, rune case |
+| Room         | Hotspots                                                                                                                                                  |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Garden       | Centrepiece, big tree, tree, two big plants, two small plants                                                                                             |
+| Parlour      | Fireplace, chairs (3), bookcases (2), curtains                                                                                                            |
+| Kitchen      | Stove, larder, sink, table, barrel, shelves                                                                                                               |
+| Dining room  | Table, benches (4), fireplace, bell-pull, curtains, decoration                                                                                            |
+| Menagerie    | Pet house, pet feeder, scratching post, pet list; open air, pets' spots                                                                                   |
+| Costume room | Magic wardrobe, cape rack, armour case, treasure chest, costume and toy box                                                                               |
+| Trophy hall  | Pedestals for finds (4), mounted head (crawling hand to the Hydra), mounted fish, armour stands, rune case, portrait, sword, guild trophy, map, landscape |
 
 ## 5. Later
 
