@@ -1240,6 +1240,12 @@ version and how to run it.
   Its Weapons and Passives tabs also show their effects, levels and unlock tasks for planning a
   build. Weapons are grouped by combat style; shared weapons and all passives can be offered to
   any style. Evolution results remain hidden until made, as in the Collection log.
+- The **House** (on the title screen) is yours to walk round and furnish with banked coins.
+  Walk up to a piece's spot and build it, then upgrade it a tier at a time: a fireplace (clay to
+  marble), a table (wood to opulent), benches (wooden to teak), a cape rack (oak to magic) and a
+  wardrobe (oak to gilded). Every piece's tiers cost the same, from 5,000 coins for the first to
+  1,500,000 for a sixth. It's for looks only: nothing in it changes a run, and a walk round it
+  isn't one.
 - The **Wardrobe** (on the title screen) is how you look, on every adventurer. Appearance picks a
   body (type A or B), its hair, jaw and the rest of the body's styles, and the hair, top, legs,
   boots and skin colours, on the body alone so you can see it, or Random picks the lot. Drag the

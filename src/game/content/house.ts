@@ -1,0 +1,102 @@
+import { tr } from "../i18n";
+import { HOUSE_FURNITURE, HouseFurniture, PLAYER_HOUSE } from "../scaperune/maps/playerHouse";
+import { MapDef } from "./types";
+
+// The player-owned house (docs/design/player-owned-house.md): banked coins into furniture, tier
+// by tier, with no power in any of it. Its pieces and their tiers are the map's
+// (scaperune/maps/playerHouse.ts), as every tier stands on its spot there.
+
+export { HOUSE_FURNITURE };
+export type { HouseFurniture };
+
+export const HOUSE_MAP_ID = "player_house";
+
+// What each tier costs, the same ladder for every piece: steep, as it's for coins with nothing
+// left to buy (about 10,000 a raid with everything bought)
+export const HOUSE_TIER_PRICES = [5_000, 20_000, 75_000, 250_000, 600_000, 1_500_000];
+
+// How near a piece's spot (tiles, from its edge) its prompt shows
+export const HOUSE_REACH = 2;
+
+export const HOUSE_MAP: MapDef = {
+    id: HOUSE_MAP_ID,
+    name: "Your house",
+    description: "Your own house, to build and furnish with what you've banked.",
+    // House teleport tablet
+    iconObjId: 8013,
+    arena: PLAYER_HOUSE.arena,
+    spawn: PLAYER_HOUSE.spawn,
+    spawnFacing: { x: 0, y: 1 },
+    difficulty: { hp: 1, damage: 1 },
+    waves: [],
+    events: [],
+    finalBossWarning: "",
+    victoryText: "",
+    scaperune: true,
+    fun: {
+        bosses: { pool: [], firstAt: Infinity, every: [Infinity, Infinity] },
+        explore: true,
+    },
+    house: true,
+};
+
+export function houseFurnitureName(piece: HouseFurniture): string {
+    return tr(`house.${piece.id}.name`, piece.name);
+}
+
+export function houseTierName(piece: HouseFurniture, tier: number): string {
+    return tr(`house.${piece.id}.tier.${tier + 1}`, piece.tiers[tier].name);
+}
+
+// The tier a piece is built to, -1 for none
+export function getHouseTier(house: Readonly<Record<string, number>> | undefined, id: string) {
+    return house?.[id] ?? -1;
+}
+
+// What building a piece's next tier costs, or undefined once it's at its last
+export function getNextHousePrice(
+    house: Readonly<Record<string, number>> | undefined,
+    piece: HouseFurniture,
+): number | undefined {
+    const next = getHouseTier(house, piece.id) + 1;
+    return next < piece.tiers.length ? HOUSE_TIER_PRICES[next] : undefined;
+}
+
+// The renderer's hidden locs for a house (world x, world y, loc id): every tier but the one built
+export function getHouseHiddenLocs(house: Readonly<Record<string, number>> | undefined): number[] {
+    const hidden: number[] = [];
+    for (const piece of HOUSE_FURNITURE) {
+        const built = getHouseTier(house, piece.id);
+        for (const spot of piece.spots) {
+            const { x, y } = PLAYER_HOUSE.spot(spot);
+            piece.tiers.forEach((tier, i) => {
+                if (i !== built) {
+                    hidden.push(x, y, tier.loc);
+                }
+            });
+        }
+    }
+    return hidden;
+}
+
+// The piece whose spot the player's by, if any: the nearest within HOUSE_REACH of a spot's edge
+export function getHousePieceAt(x: number, y: number): HouseFurniture | undefined {
+    let best: HouseFurniture | undefined;
+    let bestDistance = HOUSE_REACH;
+    for (const piece of HOUSE_FURNITURE) {
+        for (const spot of piece.spots) {
+            const turned = spot.rotation % 2 === 1;
+            const [sizeX, sizeY] = turned ? [piece.size[1], piece.size[0]] : piece.size;
+            const at = PLAYER_HOUSE.spot(spot);
+            // To its nearest edge, so a long table's reach runs along it
+            const dx = Math.max(at.x - x, 0, x - (at.x + sizeX));
+            const dy = Math.max(at.y - y, 0, y - (at.y + sizeY));
+            const distance = Math.hypot(dx, dy);
+            if (distance < bestDistance) {
+                best = piece;
+                bestDistance = distance;
+            }
+        }
+    }
+    return best;
+}

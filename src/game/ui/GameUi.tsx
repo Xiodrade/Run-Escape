@@ -24,7 +24,6 @@ import { cloudKeepsCopy } from "../client/CloudSave";
 import { FRAME_RATES, FrameRate } from "../client/DisplaySettings";
 import type { GameClient } from "../client/GameClient";
 import { padLabel } from "../client/GamePad";
-import { importFromApp } from "../client/saveFile";
 import {
     BuffView,
     CombatTrackView,
@@ -42,6 +41,7 @@ import {
 } from "../client/GameStore";
 import { RUN_ANALYTICS_URL } from "../client/RunAnalytics";
 import { CHAT_MODES } from "../client/coop/chat";
+import { importFromApp } from "../client/saveFile";
 import {
     ACT_BY_ID,
     ActDef,
@@ -61,6 +61,7 @@ import {
 import { characterDescription, characterName, getCharacter } from "../content/characters";
 import { formatTime } from "../content/format";
 import { AWAKENERS_ORB_OBJ } from "../content/gauntlet";
+import { HOUSE_MAP } from "../content/house";
 import { invaderName } from "../content/invasions";
 import { INVOCATION_BY_ID, RAID_BAND_SPRITES, getRaidBand } from "../content/invocations";
 import { getInvocationBadge } from "../content/invocations";
@@ -1148,6 +1149,11 @@ function MenuTiles({ client }: { client: GameClient }): JSX.Element {
                     onClick={() => client.openMenu(item.screen)}
                 />
             ))}
+            <TitleTile
+                name={t("ui.title.house")}
+                objId={HOUSE_MAP.iconObjId}
+                onClick={() => client.visitHouse()}
+            />
         </>
     );
 }
@@ -1790,6 +1796,35 @@ function MapObjective({
 
 // What a raid's hall wants of you: hold out until its boss comes (or take the portal). The first
 // time through, a line on how the raid goes, as it's not like a campaign map.
+// In the house, by a piece: what's built there, and a button to build its next tier
+function HousePrompt({
+    house,
+    client,
+}: {
+    house: NonNullable<HudNumbers["house"]>;
+    client: GameClient;
+}): JSX.Element {
+    return (
+        <div className="ui-house-prompt">
+            <div>
+                {house.name}: {house.built ?? t("ui.house.empty")}
+            </div>
+            {house.next !== undefined && house.price !== undefined ? (
+                <button
+                    type="button"
+                    className="ui-button ui-house-build"
+                    disabled={!house.afford}
+                    onClick={() => client.buildHouse(house.id)}
+                >
+                    {t("ui.house.build", { tier: house.next })} <Coins amount={house.price} />
+                </button>
+            ) : (
+                <div className="ui-house-done">{t("ui.house.done")}</div>
+            )}
+        </div>
+    );
+}
+
 function RaidObjective({
     room,
     bossIn,
@@ -4669,6 +4704,10 @@ function BossBar({ mapId, client }: { mapId: string; client: GameClient }): JSX.
     const bossIn = useHudNumber(client, (n) => n.bossIn);
     const raidRoom = useHudNumber(client, (n) => n.raidRoom);
     const objective = useHudNumber(client, (n) => n.objective);
+    const house = useHudNumber(client, (n) => n.house);
+    if (house) {
+        return <HousePrompt house={house} client={client} />;
+    }
     if (!boss) {
         if (raidRoom) {
             return raidRoom.waves && bossIn !== undefined ? (

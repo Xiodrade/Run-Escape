@@ -22,6 +22,15 @@ import { upgradedName } from "../content/endless";
 import { getEnemy } from "../content/enemies";
 import { passiveExamine, weaponExamine } from "../content/examine";
 import { BlessingId, CAMP_SECONDS, GAUNTLET_FIGHTS, isGauntletOrder } from "../content/gauntlet";
+import {
+    HOUSE_MAP_ID,
+    getHouseHiddenLocs,
+    getHousePieceAt,
+    getHouseTier,
+    getNextHousePrice,
+    houseFurnitureName,
+    houseTierName,
+} from "../content/house";
 import { INVADER_BY_ID } from "../content/invaders";
 import { isInvasionOpen, rollInvasion, takesInvasions } from "../content/invasions";
 import {
@@ -135,6 +144,7 @@ import {
     SaveData,
     SaveStore,
     beatsMap,
+    buildHouseTier,
     buyArmouryUpgrade,
     buyCosmetic,
     buyUpgrade,
@@ -1095,6 +1105,8 @@ export class GameClient implements GameFrameHandler {
     private combat?: CombatTracker;
     // Their views as the HUD last had them (getCombatTrackViews)
     private combatViews?: CombatTrackCache;
+    // The house's hidden locs, and the house they're for (houseHiddenLocs)
+    private houseHidden?: { house: SaveData["house"]; locs: number[] };
     private attractTick = 0;
     private attractYaw = 0;
     private display = loadDisplaySettings();
@@ -1438,6 +1450,52 @@ export class GameClient implements GameFrameHandler {
     }
 
     // Buys a piece in the Wardrobe's store
+    // The house's piece the player's by, for the HUD's prompt
+    private getHouseView(sim: Sim): HudNumbers["house"] {
+        const piece = getHousePieceAt(sim.player.x, sim.player.y);
+        if (!piece) {
+            return undefined;
+        }
+        const tier = getHouseTier(this.save.house, piece.id);
+        const price = getNextHousePrice(this.save.house, piece);
+        return {
+            id: piece.id,
+            name: houseFurnitureName(piece),
+            built: tier >= 0 ? houseTierName(piece, tier) : undefined,
+            next: price !== undefined ? houseTierName(piece, tier + 1) : undefined,
+            price,
+            afford: price !== undefined && this.save.coins >= price,
+        };
+    }
+
+    // Into the player's house, to walk round and build (content/house.ts)
+    visitHouse(): void {
+        void this.startRun(HOUSE_MAP_ID);
+    }
+
+    // Builds a piece of the house to its next tier, there and then
+    buildHouse(pieceId: string): boolean {
+        if (!buildHouseTier(this.save, pieceId)) {
+            this.sounds.denied();
+            return false;
+        }
+        this.sounds.buy();
+        this.persist();
+        return true;
+    }
+
+    // The house's tiers left unbuilt, hidden: a new list only when the house changes, as each new
+    // one reloads the map square it's in (setHiddenLocs)
+    private houseHiddenLocs(): number[] {
+        if (!this.houseHidden || this.houseHidden.house !== this.save.house) {
+            this.houseHidden = {
+                house: this.save.house,
+                locs: getHouseHiddenLocs(this.save.house),
+            };
+        }
+        return this.houseHidden.locs;
+    }
+
     buyCosmetic(objId: number): boolean {
         if (!buyCosmetic(this.save, objId)) {
             this.sounds.denied();
@@ -3469,6 +3527,11 @@ export class GameClient implements GameFrameHandler {
     // results. In co-op that's leaving the party (the host's leaving ends it for everyone).
     quitRun(): void {
         const sim = this.sim;
+        // A walk round the house is no run: straight back to the title
+        if (sim?.map.house) {
+            this.leaveRun();
+            return;
+        }
         if (sim && !this.coopRun) {
             this.leavePauseMenu();
             sim.giveUp();
@@ -4185,7 +4248,13 @@ export class GameClient implements GameFrameHandler {
         this.showInstruction(performance.now());
 
         setPlayArea(this.renderer, this.grid, this.sim?.map.scaperune === true);
-        this.renderer.setHiddenLocs(this.sim ? undefined : TITLE_HIDDEN_LOCS);
+        this.renderer.setHiddenLocs(
+            this.sim
+                ? this.sim.map.house
+                    ? this.houseHiddenLocs()
+                    : undefined
+                : TITLE_HIDDEN_LOCS,
+        );
 
         const sim = this.sim;
         if (!sim) {
@@ -5873,6 +5942,7 @@ export class GameClient implements GameFrameHandler {
                 first: (this.save.mapVictories[sim.map.id] ?? 0) === 0,
             },
             objective: getObjectiveView(sim),
+            house: sim.map.house ? this.getHouseView(sim) : undefined,
             tombsWave:
                 sim.tombsRoom && !sim.tombsRoom.boss
                     ? sim.tombsRoom.het

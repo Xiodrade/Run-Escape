@@ -43,6 +43,7 @@ import {
 } from "./duke";
 import { ENEMY_BY_ID, getEnemy } from "./enemies";
 import { FUN_MAPS } from "./fun/maps";
+import { HOUSE_MAP } from "./house";
 import { GHORROCK_COLD, GHORROCK_EVENTS, GHORROCK_WAVES } from "./ghorrock";
 import { LASSAR_EVENTS, LASSAR_REALM, LASSAR_WAVES } from "./lassar";
 import {
@@ -996,7 +997,7 @@ export function createDevMap(recipe: MapRecipe): MapDef {
 export const DEV_MAPS: MapDef[] = showDevMaps ? SCAPERUNE_DEV_MAPS.map(createDevMap) : [];
 
 // Every map, the campaign's, the raids and the fun ones
-export const ALL_MAPS: MapDef[] = [...MAPS, ...RAID_MAPS, ...FUN_MAPS, ...DEV_MAPS];
+export const ALL_MAPS: MapDef[] = [...MAPS, ...RAID_MAPS, ...FUN_MAPS, HOUSE_MAP, ...DEV_MAPS];
 
 export const MAP_BY_ID: Map<string, MapDef> = new Map(ALL_MAPS.map((m) => [m.id, m]));
 

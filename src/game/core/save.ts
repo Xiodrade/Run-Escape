@@ -23,6 +23,7 @@ import {
     gauntletOrderKey,
     isGauntletOrder,
 } from "../content/gauntlet";
+import { HOUSE_FURNITURE, getHouseTier, getNextHousePrice } from "../content/house";
 import { INVADER_BY_ID } from "../content/invaders";
 import {
     InvocationPreset,
@@ -215,6 +216,8 @@ export type SaveData = {
     // The Wardrobe (content/wardrobe.ts): the pieces bought in its store, by item id, and the body
     // and outfit worn on every adventurer
     cosmetics?: number[];
+    // The player-owned house (content/house.ts): each piece's id to the tier it's built to
+    house?: Record<string, number>;
     look?: WardrobeLook;
     // Outfits kept under a name, to put on again in one go
     outfits?: SavedOutfit[];
@@ -614,6 +617,19 @@ export function migrateSave(raw: unknown): SaveData {
             save.coins += getHiltRefund(data.cosmetics);
         }
     }
+    // The house: a tier each, for pieces there are, within their tiers
+    if (data.house && typeof data.house === "object") {
+        const house: Record<string, number> = {};
+        for (const piece of HOUSE_FURNITURE) {
+            const tier = (data.house as Record<string, unknown>)[piece.id];
+            if (Number.isInteger(tier) && (tier as number) >= 0) {
+                house[piece.id] = Math.min(tier as number, piece.tiers.length - 1);
+            }
+        }
+        if (Object.keys(house).length > 0) {
+            save.house = house;
+        }
+    }
     // A time a Date can hold, or the reminder couldn't tell its day
     const exported = data.lastExported;
     if (typeof exported === "number" && exported > 0 && !isNaN(new Date(exported).getTime())) {
@@ -729,6 +745,19 @@ export function buyCosmetic(save: SaveData, objId: number): boolean {
     }
     save.coins -= getCosmeticPrice(cosmetic);
     save.cosmetics = [...(save.cosmetics ?? []), objId];
+    return true;
+}
+
+// Builds a piece of the house to its next tier. False when it can't be (no such piece, at its
+// last tier, or too expensive).
+export function buildHouseTier(save: SaveData, pieceId: string): boolean {
+    const piece = HOUSE_FURNITURE.find((p) => p.id === pieceId);
+    const price = piece && getNextHousePrice(save.house, piece);
+    if (!piece || price === undefined || save.coins < price) {
+        return false;
+    }
+    save.coins -= price;
+    save.house = { ...save.house, [piece.id]: getHouseTier(save.house, piece.id) + 1 };
     return true;
 }
 
@@ -1352,8 +1381,9 @@ export function recordVault(
 
 // Banks the run, and pays out the quests it finished. Returns those quests.
 export function recordRun(save: SaveData, run: RunSummary): QuestDef[] {
-    // Nothing from a development map, or its id would stay in the save for good
-    if (isDevMap(run.mapId)) {
+    // Nothing from a development map, or its id would stay in the save for good, nor a walk round
+    // the house
+    if (isDevMap(run.mapId) || getMap(run.mapId).house) {
         return [];
     }
     const quests = getFinishedQuests(save, run);

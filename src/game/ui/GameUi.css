@@ -3150,6 +3150,35 @@
 }
 
 /* A raid hall's objective, where a campaign map's boss warning goes, red in its last minute */
+/* The house's prompt by a piece (HousePrompt): its button takes clicks and taps */
+.ui-house-prompt {
+    position: absolute;
+    top: 70px;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    font-family: "OSRS Bold", sans-serif;
+    font-size: 20px;
+    color: var(--ui-yellow);
+    text-shadow: 2px 2px 0 #000;
+    pointer-events: none;
+}
+
+.ui-house-build {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.ui-house-done {
+    font-size: 16px;
+    color: var(--ui-subtle, #c8c8c8);
+}
+
 .ui-raid-objective {
     position: absolute;
     top: 70px;

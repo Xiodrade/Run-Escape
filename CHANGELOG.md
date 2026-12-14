@@ -3,6 +3,14 @@
 What's changed in Run Escape, newest first. The game shows this on its title screen too (click
 the version in the corner).
 
+## Unreleased
+
+### Added
+
+- Your own house, by Okaeri: a House tile on the title screen takes you in to walk round and
+  build furniture with your banked coins, from a clay fireplace and oak cape rack up to marble and
+  magic, a tier at a time. It's for looks only.
+
 ## 0.41.0 - 2026-12-10
 
 ### Added

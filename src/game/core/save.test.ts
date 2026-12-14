@@ -158,6 +158,10 @@ describe("save", () => {
             ]),
         );
         recordRun(save, run("lumbridge", { coins: 500 }));
+        // A walk round the house is no run
+        const runs = save.runs;
+        expect(recordRun(save, run("player_house", { coins: 500 }))).toEqual([]);
+        expect(save.runs).toBe(runs);
         const gear = CASKET_GEAR.find((item) => {
             const step = getArmouryStep(save, item.id);
             return step && !step.locked;
